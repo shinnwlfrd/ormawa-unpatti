@@ -1,0 +1,246 @@
+<?php
+
+namespace App\Http\Controllers\OrgAdmin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Division;
+use App\Models\Member;
+use App\Models\Organization;
+use App\Models\Period;
+use App\Models\User;
+use App\Rules\UniqueOrgRole;
+use App\Services\SSOService;
+use Illuminate\Http\Request;
+
+class MemberController extends Controller
+{
+    protected function getOrganization()
+    {
+        return Organization::findOrFail(session('admin_organization_id'));
+    }
+
+    public function index(Request $request)
+    {
+        $organization = $this->getOrganization();
+        $currentPeriod = $organization->getCurrentPeriod();
+        $periodId = $request->input('period_id', $currentPeriod?->id);
+
+        $periods = $organization->periods()->orderBy('start_date', 'desc')->get();
+
+        $members = collect();
+        $selectedPeriod = null;
+        $isReadOnly = false;
+
+        if ($periodId) {
+            $selectedPeriod = Period::find($periodId);
+            $isReadOnly = $selectedPeriod?->isReadOnly() ?? false;
+
+            $query = Member::with(['user', 'division'])
+                ->where('organization_id', $organization->id)
+                ->where('period_id', $periodId);
+
+            if ($request->filled('search')) {
+                $search = $request->input('search');
+                $query->where(function ($q) use ($search) {
+                    $q->where('nim', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+                });
+            }
+
+            if ($request->filled('role')) {
+                $query->where('role', $request->input('role'));
+            }
+
+            $members = $query->get()->sortBy('role_priority');
+        }
+
+        return view('admin.members.index', compact(
+            'organization',
+            'members',
+            'periods',
+            'periodId',
+            'selectedPeriod',
+            'isReadOnly'
+        ));
+    }
+
+    public function create()
+    {
+        $organization = $this->getOrganization();
+        $currentPeriod = $organization->getCurrentPeriod();
+
+        // Only show periods that have NOT ended yet (not read-only)
+        $periods = $organization->periods()
+            ->where('end_date', '>=', now())
+            ->orderBy('start_date', 'desc')
+            ->get();
+
+        $divisions = Division::where('organization_id', $organization->id)
+            ->when($currentPeriod, fn($q) => $q->where('period_id', $currentPeriod->id))
+            ->ordered()
+            ->get();
+        $roles = Member::ROLE_LABELS;
+
+        return view('admin.members.create', compact('organization', 'periods', 'divisions', 'roles'));
+    }
+
+    public function store(Request $request)
+    {
+        $organization = $this->getOrganization();
+
+        $validated = $request->validate([
+            'nim' => 'required|string|max:50',
+            'period_id' => 'required|exists:periods,id',
+            'role' => [
+                'required',
+                'in:ketua,wakil_ketua,sekretaris,bendahara,ketua_bidang,koordinator,anggota',
+                new UniqueOrgRole($organization->id, $request->period_id, $request->division_id)
+            ],
+            'division_id' => 'nullable|exists:divisions,id',
+            'join_date' => 'required|date',
+        ], [
+            'nim.required' => 'NIM harus diisi.',
+            'period_id.required' => 'Periode harus dipilih.',
+            'role.required' => 'Jabatan harus dipilih.',
+            'join_date.required' => 'Tanggal bergabung harus diisi.',
+        ]);
+
+        // Check period is not past (read-only)
+        $period = Period::findOrFail($validated['period_id']);
+        if ($period->isReadOnly()) {
+            return back()->with('error', 'Tidak dapat menambah anggota ke periode yang sudah berakhir.');
+        }
+
+        // Verify NIM via SSO (check if student exists at UNPATTI)
+        $ssoService = app(SSOService::class);
+        $nimEmail = $validated['nim'] . '@student.unpatti.ac.id';
+        $ssoCheck = $ssoService->checkUser($nimEmail);
+
+        // Create or find user
+        $user = User::firstOrCreate(
+            ['nim' => $validated['nim']],
+            [
+                'sso_id' => $ssoCheck['id'] ?? ('manual_' . $validated['nim']),
+                'email' => $nimEmail,
+                'name' => $ssoCheck['name'] ?? $request->input('name', 'Mahasiswa ' . $validated['nim']),
+            ]
+        );
+
+        // Check if already member in this period
+        $existingMember = Member::where('organization_id', $organization->id)
+            ->where('period_id', $validated['period_id'])
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($existingMember) {
+            return back()->with('error', 'Mahasiswa sudah terdaftar sebagai anggota di periode ini.');
+        }
+
+        Member::create([
+            'organization_id' => $organization->id,
+            'period_id' => $validated['period_id'],
+            'user_id' => $user->id,
+            'nim' => $validated['nim'],
+            'role' => $validated['role'],
+            'division_id' => $validated['division_id'],
+            'status' => 'active',
+            'join_date' => $validated['join_date'],
+        ]);
+
+        ActivityLog::log('add_member', "Menambah anggota: {$user->name} sebagai " . Member::ROLE_LABELS[$validated['role']], $organization->id);
+
+        return redirect()->route('admin.members.index')
+            ->with('success', 'Anggota berhasil ditambahkan.');
+    }
+
+    public function edit($id)
+    {
+        $organization = $this->getOrganization();
+        $member = Member::with(['user', 'division', 'period'])->findOrFail($id);
+
+        if ($member->organization_id !== $organization->id) {
+            abort(403);
+        }
+
+        // Check if period is read-only
+        if ($member->period->isReadOnly()) {
+            return back()->with('error', 'Tidak dapat mengedit anggota dari periode yang sudah berakhir.');
+        }
+
+        $divisions = Division::where('organization_id', $organization->id)
+            ->where('period_id', $member->period_id)
+            ->ordered()
+            ->get();
+        $roles = Member::ROLE_LABELS;
+
+        return view('admin.members.edit', compact('member', 'organization', 'divisions', 'roles'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $organization = $this->getOrganization();
+        $member = Member::findOrFail($id);
+
+        if ($member->organization_id !== $organization->id) {
+            abort(403);
+        }
+
+        $period = Period::findOrFail($member->period_id);
+        if ($period->isReadOnly()) {
+            return back()->with('error', 'Tidak dapat mengubah anggota dari periode yang sudah berakhir.');
+        }
+
+        $validated = $request->validate([
+            'role' => [
+                'required',
+                'in:ketua,wakil_ketua,sekretaris,bendahara,ketua_bidang,koordinator,anggota',
+                new UniqueOrgRole($organization->id, $member->period_id, $request->division_id, $member->id)
+            ],
+            'division_id' => 'nullable|exists:divisions,id',
+        ]);
+
+        $member->update($validated);
+
+        ActivityLog::log('update_member', "Memperbarui anggota: {$member->user->name}", $organization->id);
+
+        return redirect()->route('admin.members.index')
+            ->with('success', 'Anggota berhasil diperbarui.');
+    }
+
+    /**
+     * Mengeluarkan anggota — tidak menghapus, hanya ubah status menjadi 'keluar'.
+     */
+    public function remove(Request $request, $id)
+    {
+        $organization = $this->getOrganization();
+        $member = Member::with('user')->findOrFail($id);
+
+        if ($member->organization_id !== $organization->id) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'exit_reason' => 'nullable|string|max:1000',
+        ]);
+
+        $member->update([
+            'status' => 'keluar',
+            'exit_date' => now(),
+            'exit_reason' => $validated['exit_reason'] ?? null,
+        ]);
+
+        ActivityLog::log('remove_member', "Mengeluarkan anggota: {$member->user->name}", $organization->id);
+
+        return redirect()->route('admin.members.index')
+            ->with('success', 'Anggota berhasil dikeluarkan.');
+    }
+
+    /**
+     * Destroy redirects to remove — we never truly delete members.
+     */
+    public function destroy($id)
+    {
+        return $this->remove(request(), $id);
+    }
+}
