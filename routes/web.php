@@ -16,11 +16,15 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
-// SSO Routes
+// SSO Routes (harus cocok dengan SSO_REDIRECT_URI = http://127.0.0.1:8000/sso/callback)
 Route::prefix('sso')->name('sso.')->group(function () {
     Route::get('/login', [AuthController::class, 'redirect'])->name('login');
     Route::get('/callback', [AuthController::class, 'callback'])->name('callback');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Pemilihan role ketika akun memiliki lebih dari satu role
+    Route::get('/choose-role', [AuthController::class, 'chooseRole'])->name('choose-role.show');
+    Route::post('/choose-role', [AuthController::class, 'storeRole'])->name('choose-role.store');
 });
 
 // Super Admin Routes

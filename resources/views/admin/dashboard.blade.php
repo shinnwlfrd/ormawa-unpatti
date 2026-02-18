@@ -72,7 +72,7 @@
 </div>
 
 <!-- Quick Actions -->
-<div class="grid md:grid-cols-3 gap-4">
+<div class="grid md:grid-cols-3 gap-4 mb-8">
     <a href="{{ route('admin.members.create') }}" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 hover:shadow-md transition-shadow group">
         <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-3 group-hover:bg-blue-200 transition-colors">
             <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,5 +100,51 @@
         <h3 class="font-semibold text-gray-900">Buat Program Kerja</h3>
         <p class="text-sm text-gray-500 mt-1">Susun program kerja baru</p>
     </a>
+</div>
+
+<!-- Member List -->
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 class="font-semibold text-gray-900">Daftar Anggota</h3>
+        <a href="{{ route('admin.members.index') }}" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Lihat Semua →</a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead>
+                <tr class="bg-gray-50">
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Nama / NIM</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Jabatan</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Divisi</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @forelse($members as $member)
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">{{ strtoupper(substr($member->user->name ?? $member->nim, 0, 2)) }}</div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">{{ $member->user->name ?? $member->nim }}</p>
+                                <p class="text-xs text-gray-500">{{ $member->nim }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $member->role_badge_color }}">{{ $member->role_label }}</span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-600">{{ $member->division->name ?? '-' }}</td>
+                    <td class="px-6 py-4 text-right">
+                        <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $member->status_badge_color }}">{{ $member->status_label }}</span>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="4" class="px-6 py-8 text-center text-sm text-gray-500">Belum ada anggota.</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 @endsection

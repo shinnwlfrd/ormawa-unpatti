@@ -12,6 +12,18 @@
 @endsection
 
 @section('content')
+<!-- Period Filter -->
+<div class="mb-6">
+    <form method="GET" class="flex items-center gap-3">
+        <label class="text-sm font-medium text-gray-700">Filter Periode:</label>
+        <select name="period_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            @foreach($periods as $period)
+            <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
+            @endforeach
+        </select>
+    </form>
+</div>
+
 <div class="grid lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 space-y-6">
         <!-- Info Card -->
@@ -30,13 +42,28 @@
             @if($organization->description)
             <p class="text-sm text-gray-600 leading-relaxed">{{ $organization->description }}</p>
             @endif
+            
+            <div class="grid grid-cols-3 gap-4 mt-6 border-t border-gray-100 pt-6">
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-gray-900">{{ $stats['members'] }}</p>
+                    <p class="text-xs text-gray-500">Anggota</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-gray-900">{{ $stats['divisions'] }}</p>
+                    <p class="text-xs text-gray-500">Divisi</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-gray-900">{{ $stats['programs'] }}</p>
+                    <p class="text-xs text-gray-500">Program</p>
+                </div>
+            </div>
         </div>
 
         <!-- Members -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm">
-            <h3 class="px-6 py-4 font-semibold text-gray-900 border-b border-gray-100">Anggota ({{ $organization->members->count() }})</h3>
+            <h3 class="px-6 py-4 font-semibold text-gray-900 border-b border-gray-100">Anggota ({{ $members->count() }})</h3>
             <div class="divide-y divide-gray-100">
-                @forelse($organization->members as $member)
+                @forelse($members as $member)
                 <div class="px-6 py-3 flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">{{ strtoupper(substr($member->user->name ?? $member->nim, 0, 2)) }}</div>
@@ -48,7 +75,7 @@
                     <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $member->role_badge_color }}">{{ $member->role_label }}</span>
                 </div>
                 @empty
-                <p class="px-6 py-8 text-center text-sm text-gray-500">Belum ada anggota.</p>
+                <p class="px-6 py-8 text-center text-sm text-gray-500">Belum ada anggota pada periode ini.</p>
                 @endforelse
             </div>
         </div>
@@ -74,10 +101,10 @@
 
         <!-- Periods -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h3 class="font-semibold text-gray-900 mb-3">Periode</h3>
+            <h3 class="font-semibold text-gray-900 mb-3">Daftar Periode</h3>
             @forelse($organization->periods as $period)
             <div class="flex items-center justify-between py-2">
-                <span class="text-sm text-gray-700">{{ $period->name }}</span>
+                <span class="text-sm text-gray-700 {{ $periodId == $period->id ? 'font-bold text-blue-600' : '' }}">{{ $period->name }}</span>
                 @if($period->is_active)
                 <span class="inline-flex px-2 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full">Aktif</span>
                 @endif

@@ -69,7 +69,7 @@ class AuthController extends Controller
                 return redirect()->route('home')->with('error', 'Hanya akun SSO UNPATTI yang dapat login.');
             }
 
-            // Create or update user in database
+            // Create or update user in database (shadow user, data master tetap di SSO / Siakad)
             $user = User::updateOrCreate(
                 ['sso_id' => (string) ($userInfo['id'] ?? $userInfo['sub'] ?? $email)],
                 [
@@ -81,19 +81,25 @@ class AuthController extends Controller
                 ]
             );
 
-            // Determine user role
-            $role = $this->determineRole($user->email);
+            // Determine all roles for this account (super_admin / org_admin / student)
+            $roles = $this->determineRoles($user->email);
 
-            // Store session data
+            // Store base session data (tanpa menetapkan role aktif dulu)
             $request->session()->put([
                 'sso_user' => $userInfo,
                 'sso_token' => $accessToken,
                 'sso_authenticated' => true,
-                'user_role' => $role,
                 'user_email' => $user->email,
                 'user_id' => $user->id,
                 'user_name' => $user->name,
+                'available_roles' => $roles,
             ]);
+
+            // Jika hanya punya satu role, langsung aktifkan dan redirect
+            if (count($roles) === 1) {
+                $role = $roles[0];
+
+                $request->session()->put('user_role', $role);
 
             // Set org admin context if applicable
             $orgId = null;
@@ -116,6 +122,12 @@ class AuthController extends Controller
                 'org_admin' => redirect()->route('admin.dashboard'),
                 default => redirect()->route('student.organizations.index'),
             };
+            }
+
+            // Jika punya lebih dari satu role, arahkan ke halaman pemilih role
+            ActivityLog::log('login', "User {$user->name} logged in via SSO with multiple roles", null);
+
+            return redirect()->route('sso.choose-role.show');
         } catch (\Exception $e) {
             Log::error('SSO Callback Error', ['error' => $e->getMessage()]);
             return redirect()->route('home')->with('error', 'Terjadi kesalahan saat autentikasi.');
@@ -146,27 +158,131 @@ class AuthController extends Controller
     }
 
     /**
-     * Determine user role based on email.
-     * Priority: super_admin > org_admin > student
+     * Halaman untuk memilih role ketika akun punya lebih dari satu role.
      */
-    protected function determineRole(string $email): string
+    public function chooseRole(Request $request)
     {
-        // 1. Check super admin (hardcoded in config, not .env)
-        if (in_array($email, config('superadmin.emails', []))) {
-            return 'super_admin';
+        if (!$request->session()->get('sso_authenticated')) {
+            return redirect()->route('home');
         }
 
-        // 2. Check org admin (assigned by superadmin)
+        $roles = $request->session()->get('available_roles', []);
+
+        // Jika tidak ada atau hanya satu role, langsung arahkan ke dashboard
+        if (count($roles) <= 1) {
+            $email = $request->session()->get('user_email');
+            $role = $roles[0] ?? $this->determineRoles($email)[0] ?? 'student';
+
+            $request->session()->put('user_role', $role);
+
+            // Set org admin context if applicable
+            if ($role === 'org_admin') {
+                $adminOrg = OrganizationAdmin::where('sso_email', $email)
+                    ->where('is_active', true)
+                    ->first();
+                if ($adminOrg) {
+                    session(['admin_organization_id' => $adminOrg->organization_id]);
+                }
+            }
+
+            return match ($role) {
+                'super_admin' => redirect()->route('superadmin.dashboard'),
+                'org_admin' => redirect()->route('admin.dashboard'),
+                default => redirect()->route('student.organizations.index'),
+            };
+        }
+
+        $roleLabels = [
+            'super_admin' => 'Super Admin',
+            'org_admin' => 'Admin Organisasi',
+            'student' => 'Mahasiswa',
+        ];
+
+        return view('auth.choose-role', [
+            'availableRoles' => $roles,
+            'roleLabels' => $roleLabels,
+        ]);
+    }
+
+    /**
+     * Simpan role yang dipilih user dan redirect ke dashboard.
+     */
+    public function storeRole(Request $request)
+    {
+        if (!$request->session()->get('sso_authenticated')) {
+            return redirect()->route('home');
+        }
+
+        $available = $request->session()->get('available_roles', []);
+
+        if (empty($available)) {
+            return redirect()->route('home');
+        }
+
+        $request->validate([
+            'role' => ['required', 'string'],
+        ]);
+
+        $selected = $request->input('role');
+
+        // Pastikan role yang dipilih memang dimiliki user
+        if (!in_array($selected, $available, true)) {
+            abort(403, 'Role tidak valid untuk akun ini.');
+        }
+
+        $request->session()->put('user_role', $selected);
+
+        // Set org admin context if applicable
+        if ($selected === 'org_admin') {
+            $email = $request->session()->get('user_email');
+            $adminOrg = OrganizationAdmin::where('sso_email', $email)
+                ->where('is_active', true)
+                ->first();
+            if ($adminOrg) {
+                session(['admin_organization_id' => $adminOrg->organization_id]);
+            }
+        }
+
+        $userName = $request->session()->get('user_name', 'Unknown');
+        ActivityLog::log('select_role', "User {$userName} selected role {$selected}", null);
+
+        return match ($selected) {
+            'super_admin' => redirect()->route('superadmin.dashboard'),
+            'org_admin' => redirect()->route('admin.dashboard'),
+            default => redirect()->route('student.organizations.index'),
+        };
+    }
+
+    /**
+     * Determine all roles for a given email.
+     * Priority is applied later when memilih role tunggal.
+     */
+    protected function determineRoles(string $email): array
+    {
+        $roles = [];
+
+        if (in_array($email, config('superadmin.emails', []))) {
+            $roles[] = 'super_admin';
+        }
+
         $isOrgAdmin = OrganizationAdmin::where('sso_email', $email)
             ->where('is_active', true)
             ->exists();
 
         if ($isOrgAdmin) {
-            return 'org_admin';
+            $roles[] = 'org_admin';
         }
 
-        // 3. Default: student
-        return 'student';
+        if (str_contains($email, '@student.unpatti.ac.id')) {
+            $roles[] = 'student';
+        }
+
+        // Jika tidak memenuhi kriteria apapun, fallback sebagai student
+        if (empty($roles)) {
+            $roles[] = 'student';
+        }
+
+        return $roles;
     }
 
     /**

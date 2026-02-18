@@ -4,12 +4,24 @@
 
 @section('content')
 <div x-data="{ tab: 'info' }">
-    <!-- Tabs -->
-    <div class="flex gap-1 bg-white rounded-xl border border-gray-200 p-1 mb-6 w-fit">
-        <button @click="tab = 'info'" :class="tab === 'info' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Informasi</button>
-        <button @click="tab = 'structure'" :class="tab === 'structure' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Struktur</button>
-        <button @click="tab = 'members'" :class="tab === 'members' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Anggota</button>
-        <button @click="tab = 'programs'" :class="tab === 'programs' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Program Kerja</button>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <!-- Tabs -->
+        <div class="flex gap-1 bg-white rounded-xl border border-gray-200 p-1 w-fit">
+            <button @click="tab = 'info'" :class="tab === 'info' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Informasi</button>
+            <button @click="tab = 'structure'" :class="tab === 'structure' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Struktur</button>
+            <button @click="tab = 'members'" :class="tab === 'members' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Anggota</button>
+            <button @click="tab = 'programs'" :class="tab === 'programs' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Program Kerja</button>
+        </div>
+
+        <!-- Period Filter -->
+        <form method="GET" class="flex items-center gap-2">
+            <label class="text-sm font-medium text-gray-700">Periode:</label>
+            <select name="period_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                @foreach($periods as $period)
+                <option value="{{ $period->id }}" {{ $selectedPeriod && $selectedPeriod->id == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
+                @endforeach
+            </select>
+        </form>
     </div>
 
     <!-- Info Tab -->
@@ -71,7 +83,11 @@
                 <div class="mt-3 space-y-1">
                     @foreach($div->members->take(5) as $m)
                     <div class="flex items-center gap-2">
+                        @if($m->user->photo_url)
+                        <img src="{{ $m->user->photo_url }}" class="w-6 h-6 rounded-full object-cover">
+                        @else
                         <div class="w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center text-[10px] font-bold text-gray-500">{{ strtoupper(substr($m->user->name ?? $m->nim, 0, 1)) }}</div>
+                        @endif
                         <span class="text-xs text-gray-600">{{ $m->user->name ?? $m->nim }}</span>
                     </div>
                     @endforeach
@@ -81,7 +97,7 @@
                 </div>
             </div>
             @empty
-            <p class="md:col-span-3 text-center py-8 text-gray-500">Belum ada divisi.</p>
+            <p class="md:col-span-3 text-center py-8 text-gray-500">Belum ada divisi pada periode ini.</p>
             @endforelse
         </div>
     </div>
@@ -103,14 +119,23 @@
                     @forelse($members as $i => $m)
                     <tr class="hover:bg-gray-50 {{ session('user_id') == $m->user_id ? 'bg-blue-50' : '' }}">
                         <td class="px-6 py-3 text-sm text-gray-500">{{ $i + 1 }}</td>
-                        <td class="px-6 py-3 text-sm font-medium text-gray-900">{{ $m->user->name ?? $m->nim }}</td>
+                        <td class="px-6 py-3">
+                            <div class="flex items-center gap-3">
+                                @if($m->user->photo_url)
+                                <img src="{{ $m->user->photo_url }}" class="w-8 h-8 rounded-full object-cover">
+                                @else
+                                <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">{{ strtoupper(substr($m->user->name ?? $m->nim, 0, 2)) }}</div>
+                                @endif
+                                <span class="text-sm font-medium text-gray-900">{{ $m->user->name ?? $m->nim }}</span>
+                            </div>
+                        </td>
                         <td class="px-6 py-3 text-sm text-gray-600">{{ $m->nim }}</td>
                         <td class="px-6 py-3"><span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $m->role_badge_color }}">{{ $m->role_label }}</span></td>
                         <td class="px-6 py-3 text-sm text-gray-600">{{ $m->division->name ?? '-' }}</td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="px-6 py-8 text-center text-gray-500">Belum ada anggota.</td>
+                        <td colspan="5" class="px-6 py-8 text-center text-gray-500">Belum ada anggota pada periode ini.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -121,7 +146,7 @@
     <!-- Programs Tab -->
     <div x-show="tab === 'programs'" x-transition>
         <div class="space-y-4">
-            @forelse($programs as $prog)
+            @forelse($workPrograms as $prog)
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
                 <div class="flex items-start justify-between">
                     <div>
@@ -135,9 +160,20 @@
                         PDF
                     </a>
                 </div>
+                
+                @if($prog->priorityPrograms->isNotEmpty())
+                <div class="mt-4">
+                    <h4 class="text-xs font-semibold uppercase text-gray-500 mb-2">Program Prioritas</h4>
+                    <ul class="space-y-1">
+                        @foreach($prog->priorityPrograms as $pp)
+                        <li class="text-sm text-gray-700 list-disc list-inside">{{ $pp->program_name }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                @endif
             </div>
             @empty
-            <p class="text-center py-8 text-gray-500">Belum ada program kerja.</p>
+            <p class="text-center py-8 text-gray-500">Belum ada program kerja pada periode ini.</p>
             @endforelse
         </div>
     </div>

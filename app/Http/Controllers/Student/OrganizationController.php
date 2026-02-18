@@ -35,8 +35,19 @@ class OrganizationController extends Controller
             ->withQueryString();
 
         $categories = ['BEM', 'HIMA', 'UKM', 'ORMAWA', 'KOMUNITAS', 'LAINNYA'];
-        $faculties = Organization::active()->whereNotNull('faculty')
-            ->distinct()->pluck('faculty')->sort()->values();
+        $faculties = [
+            'Fakultas Hukum',
+            'Fakultas Teknik',
+            'Fakultas Ekonomi dan Bisnis',
+            'Fakultas Pertanian',
+            'Fakultas Kedokteran',
+            'Fakultas Ilmu Sosial dan Ilmu Politik',
+            'Fakultas Sains dan Teknologi',
+            'Fakultas Perikanan dan Ilmu Kelautan',
+            'Fakultas Keguruan dan Ilmu Pendidikan',
+            'Pascasarjana',
+            'PSDKU',
+        ];
 
         return view('student.organizations.index', compact('organizations', 'categories', 'faculties'));
     }

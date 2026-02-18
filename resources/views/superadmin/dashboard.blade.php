@@ -7,10 +7,10 @@
 <div class="mb-6">
     <form method="GET" class="flex items-center gap-3">
         <label class="text-sm font-medium text-gray-700">Filter Periode:</label>
-        <select name="period_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        <select name="period_name" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             <option value="">Semua Periode</option>
-            @foreach($periods as $period)
-            <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
+            @foreach($periods as $name)
+            <option value="{{ $name }}" {{ $periodName == $name ? 'selected' : '' }}>{{ $name }}</option>
             @endforeach
         </select>
     </form>

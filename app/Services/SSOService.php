@@ -31,6 +31,7 @@ class SSOService
             'response_type' => 'code',
             'scope' => '',
             'state' => $state,
+            'prompt' => 'login',
         ]);
 
         return $this->baseUrl . config('sso.endpoints.authorize') . '?' . $params;
@@ -104,6 +105,14 @@ class SSOService
             Log::error('SSO Logout Error', ['error' => $e->getMessage()]);
             return false;
         }
+    }
+
+    /**
+     * Get the SSO logout URL for browser redirect.
+     */
+    public function getLogoutUrl(): string
+    {
+        return $this->baseUrl . config('sso.endpoints.logout');
     }
 
     /**

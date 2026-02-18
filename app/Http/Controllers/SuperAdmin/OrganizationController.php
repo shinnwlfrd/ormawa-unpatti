@@ -76,28 +76,17 @@ class OrganizationController extends Controller
             'logo.max' => 'Ukuran logo maksimal 5MB.',
         ]);
 
-        // Verify admin emails via SSO
+        // Collect admin emails (SSO login itself validates the account)
         $validAdminEmails = [];
-        $invalidEmails = [];
         if (!empty($validated['admin_emails'])) {
             foreach ($validated['admin_emails'] as $email) {
                 if (!empty($email)) {
-                    $ssoCheck = $this->ssoService->checkUser($email);
-                    if ($ssoCheck) {
-                        $validAdminEmails[] = [
-                            'email' => $email,
-                            'name' => $ssoCheck['name'] ?? $email,
-                        ];
-                    } else {
-                        $invalidEmails[] = $email;
-                    }
+                    $validAdminEmails[] = [
+                        'email' => $email,
+                        'name' => explode('@', $email)[0],
+                    ];
                 }
             }
-        }
-
-        if (!empty($invalidEmails)) {
-            return back()->withInput()
-                ->with('error', 'Email berikut bukan akun SSO UNPATTI yang valid: ' . implode(', ', $invalidEmails));
         }
 
         $logoPath = null;
@@ -219,28 +208,17 @@ class OrganizationController extends Controller
             'admin_emails.*' => 'nullable|email',
         ]);
 
-        // Verify admin emails via SSO
+        // Collect admin emails (SSO login itself validates the account)
         $validAdminEmails = [];
-        $invalidEmails = [];
         if (!empty($validated['admin_emails'])) {
             foreach ($validated['admin_emails'] as $email) {
                 if (!empty($email)) {
-                    $ssoCheck = $this->ssoService->checkUser($email);
-                    if ($ssoCheck) {
-                        $validAdminEmails[] = [
-                            'email' => $email,
-                            'name' => $ssoCheck['name'] ?? $email,
-                        ];
-                    } else {
-                        $invalidEmails[] = $email;
-                    }
+                    $validAdminEmails[] = [
+                        'email' => $email,
+                        'name' => explode('@', $email)[0],
+                    ];
                 }
             }
-        }
-
-        if (!empty($invalidEmails)) {
-            return back()->withInput()
-                ->with('error', 'Email berikut bukan akun SSO UNPATTI yang valid: ' . implode(', ', $invalidEmails));
         }
 
         if ($request->hasFile('logo')) {

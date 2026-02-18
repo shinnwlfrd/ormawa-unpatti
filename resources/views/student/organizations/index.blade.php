@@ -14,6 +14,12 @@
             <option value="{{ $cat }}" {{ request('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
             @endforeach
         </select>
+        <select name="faculty" onchange="this.form.submit()" class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+            <option value="">Semua Fakultas</option>
+            @foreach($faculties as $fac)
+            <option value="{{ $fac }}" {{ request('faculty') == $fac ? 'selected' : '' }}>{{ $fac }}</option>
+            @endforeach
+        </select>
         <button class="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200">Cari</button>
     </form>
 </div>
