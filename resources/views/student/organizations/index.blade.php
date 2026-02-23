@@ -7,20 +7,20 @@
 <div class="mb-6 flex flex-col sm:flex-row gap-3">
     <form method="GET" class="flex-1 flex flex-wrap gap-3">
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari organisasi..."
-            class="flex-1 min-w-[200px] px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-        <select name="category" onchange="this.form.submit()" class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+            class="w-full sm:flex-1 sm:min-w-[200px] px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="category" onchange="this.form.submit()" class="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Semua Kategori</option>
             @foreach($categories as $cat)
             <option value="{{ $cat }}" {{ request('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
             @endforeach
         </select>
-        <select name="faculty" onchange="this.form.submit()" class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="faculty" onchange="this.form.submit()" class="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Semua Fakultas</option>
             @foreach($faculties as $fac)
             <option value="{{ $fac }}" {{ request('faculty') == $fac ? 'selected' : '' }}>{{ $fac }}</option>
             @endforeach
         </select>
-        <button class="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200">Cari</button>
+        <button class="w-full sm:w-auto px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200">Cari</button>
     </form>
 </div>
 

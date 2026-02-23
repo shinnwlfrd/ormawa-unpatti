@@ -7,7 +7,7 @@
         @csrf @method('PUT')
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
             <!-- Current Logo -->
-            <div class="flex items-center gap-4">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
                 @if($organization->logo_url)
                 <img src="{{ $organization->logo_url }}" class="w-20 h-20 rounded-2xl object-cover">
                 @else
@@ -39,7 +39,7 @@
             <div x-data="{ emails: {{ json_encode(old('email', $organization->email ?? [['email' => '', 'description' => '']])) }}, phones: {{ json_encode(old('phone', $organization->phone ?? [['phone' => '', 'description' => '']])) }} }">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Email Kontak</label>
                 <template x-for="(e, i) in emails" :key="i">
-                    <div class="flex gap-2 mb-2">
+                    <div class="flex flex-col sm:flex-row gap-2 mb-2">
                         <input type="email" :name="'email['+i+'][email]'" x-model="e.email" placeholder="Email" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                         <input type="text" :name="'email['+i+'][description]'" x-model="e.description" placeholder="Keterangan" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                         <button type="button" @click="emails.splice(i,1)" x-show="emails.length>1" class="text-red-400 hover:text-red-600 px-2">✕</button>
@@ -49,7 +49,7 @@
 
                 <label class="block text-sm font-medium text-gray-700 mb-2 mt-4">Telepon/WhatsApp</label>
                 <template x-for="(p, i) in phones" :key="i">
-                    <div class="flex gap-2 mb-2">
+                    <div class="flex flex-col sm:flex-row gap-2 mb-2">
                         <input type="text" :name="'phone['+i+'][phone]'" x-model="p.phone" placeholder="Nomor" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                         <input type="text" :name="'phone['+i+'][description]'" x-model="p.description" placeholder="Keterangan" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                         <button type="button" @click="phones.splice(i,1)" x-show="phones.length>1" class="text-red-400 hover:text-red-600 px-2">✕</button>

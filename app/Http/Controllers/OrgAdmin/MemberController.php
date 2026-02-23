@@ -11,6 +11,7 @@ use App\Models\Period;
 use App\Models\User;
 use App\Rules\UniqueOrgRole;
 use App\Services\SSOService;
+use App\Services\SiakadService;
 use Illuminate\Http\Request;
 
 class MemberController extends Controller
@@ -152,6 +153,123 @@ class MemberController extends Controller
 
         return redirect()->route('admin.members.index')
             ->with('success', 'Anggota berhasil ditambahkan.');
+    }
+
+    /**
+     * AJAX: Cari mahasiswa dari SIAKAD berdasarkan NIM atau Nama.
+     */
+    public function searchStudents(Request $request)
+    {
+        $query = $request->input('q', '');
+
+        if (strlen($query) < 3) {
+            return response()->json([]);
+        }
+
+        $siakadService = app(SiakadService::class);
+        $results = $siakadService->searchStudents($query, 10);
+
+        return response()->json($results);
+    }
+
+    /**
+     * Tampilkan form tambah anggota secara massal (bulk add).
+     */
+    public function bulkCreate()
+    {
+        $organization = $this->getOrganization();
+        $currentPeriod = $organization->getCurrentPeriod();
+
+        $periods = $organization->periods()
+            ->where('end_date', '>=', now())
+            ->orderBy('start_date', 'desc')
+            ->get();
+
+        $divisions = Division::where('organization_id', $organization->id)
+            ->when($currentPeriod, fn($q) => $q->where('period_id', $currentPeriod->id))
+            ->ordered()
+            ->get();
+
+        $roles = Member::ROLE_LABELS;
+
+        return view('admin.members.bulk-create', compact('organization', 'periods', 'divisions', 'roles'));
+    }
+
+    /**
+     * Simpan banyak anggota sekaligus (bulk store).
+     */
+    public function bulkStore(Request $request)
+    {
+        $organization = $this->getOrganization();
+
+        $validated = $request->validate([
+            'period_id' => 'required|exists:periods,id',
+            'members' => 'required|array|min:1',
+            'members.*.nim' => 'required|string|max:50',
+            'members.*.name' => 'required|string|max:255',
+            'members.*.role' => 'required|in:ketua,wakil_ketua,sekretaris,bendahara,ketua_bidang,koordinator,anggota',
+            'members.*.division_id' => 'nullable|exists:divisions,id',
+        ], [
+            'members.required' => 'Pilih minimal satu mahasiswa.',
+            'members.min' => 'Pilih minimal satu mahasiswa.',
+        ]);
+
+        // Check period is not past
+        $period = Period::findOrFail($validated['period_id']);
+        if ($period->isReadOnly()) {
+            return back()->with('error', 'Tidak dapat menambah anggota ke periode yang sudah berakhir.');
+        }
+
+        $added = 0;
+        $skipped = [];
+
+        foreach ($validated['members'] as $memberData) {
+            $nimEmail = $memberData['nim'] . '@student.unpatti.ac.id';
+
+            // Create or find user
+            $user = User::firstOrCreate(
+                ['nim' => $memberData['nim']],
+                [
+                    'sso_id' => 'siakad_' . $memberData['nim'],
+                    'email' => $nimEmail,
+                    'name' => $memberData['name'],
+                ]
+            );
+
+            // Check duplicate
+            $exists = Member::where('organization_id', $organization->id)
+                ->where('period_id', $validated['period_id'])
+                ->where('user_id', $user->id)
+                ->exists();
+
+            if ($exists) {
+                $skipped[] = $memberData['name'] . ' (' . $memberData['nim'] . ')';
+                continue;
+            }
+
+            Member::create([
+                'organization_id' => $organization->id,
+                'period_id' => $validated['period_id'],
+                'user_id' => $user->id,
+                'nim' => $memberData['nim'],
+                'role' => $memberData['role'],
+                'division_id' => $memberData['division_id'] ?? null,
+                'status' => 'active',
+                'join_date' => now(),
+            ]);
+
+            $added++;
+        }
+
+        ActivityLog::log('bulk_add_members', "Menambah {$added} anggota secara massal", $organization->id);
+
+        $message = "{$added} anggota berhasil ditambahkan.";
+        if (!empty($skipped)) {
+            $message .= ' Dilewati (sudah terdaftar): ' . implode(', ', $skipped);
+        }
+
+        return redirect()->route('admin.members.index')
+            ->with('success', $message);
     }
 
     public function edit($id)

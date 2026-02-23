@@ -5,7 +5,7 @@
 @section('content')
 <!-- Period Filter -->
 <div class="mb-6">
-    <form method="GET" class="flex items-center gap-3">
+    <form method="GET" class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <label class="text-sm font-medium text-gray-700">Filter Periode:</label>
         <select name="period_name" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             <option value="">Semua Periode</option>
@@ -17,7 +17,7 @@
 </div>
 
 <!-- Statistics Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
     <div class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
         <div class="flex items-center gap-3">
             <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">

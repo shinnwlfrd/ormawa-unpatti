@@ -12,18 +12,18 @@
 @section('content')
 <!-- Search & Filter -->
 <div class="mb-6 flex flex-col sm:flex-row gap-3">
-    <form method="GET" class="flex-1 flex gap-3">
-        <div class="flex-1">
+    <form method="GET" class="flex-1 flex flex-wrap gap-3">
+        <div class="w-full sm:flex-1">
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari organisasi..."
                 class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
-        <select name="category" onchange="this.form.submit()" class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+        <select name="category" onchange="this.form.submit()" class="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Semua Kategori</option>
             @foreach($categories as $cat)
             <option value="{{ $cat }}" {{ request('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
             @endforeach
         </select>
-        <button type="submit" class="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors text-sm font-medium">Cari</button>
+        <button type="submit" class="w-full sm:w-auto px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors text-sm font-medium">Cari</button>
     </form>
 </div>
 

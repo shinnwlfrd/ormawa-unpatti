@@ -40,6 +40,9 @@ Route::middleware(['role:org_admin'])->prefix('admin')->name('admin.')->group(fu
 
     Route::resource('members', MemberController::class);
     Route::post('/members/{id}/remove', [MemberController::class, 'remove'])->name('members.remove');
+    Route::get('/members-search', [MemberController::class, 'searchStudents'])->name('members.search');
+    Route::get('/members-bulk', [MemberController::class, 'bulkCreate'])->name('members.bulk-create');
+    Route::post('/members-bulk', [MemberController::class, 'bulkStore'])->name('members.bulk-store');
 
     Route::resource('divisions', DivisionController::class);
     Route::post('/divisions/reorder', [DivisionController::class, 'reorder'])->name('divisions.reorder');

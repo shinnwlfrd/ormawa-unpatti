@@ -70,17 +70,24 @@ class AuthController extends Controller
             }
 
             // Create or update user in database (shadow user, data master tetap di SSO / Siakad)
-            $user = User::updateOrCreate(
-                ['sso_id' => (string) ($userInfo['id'] ?? $userInfo['sub'] ?? $email)],
-                [
-                    'email' => $email,
-                    'name' => $userInfo['name'] ?? $userInfo['full_name'] ?? 'User',
-                    'nim' => $userInfo['nim'] ?? $userInfo['username'] ?? null,
-                    'photo_url' => $userInfo['photo'] ?? $userInfo['avatar'] ?? null,
-                    'raw_data' => $userInfo,
-                ]
-            );
+            $ssoId = (string) ($userInfo['user_id'] ?? $userInfo['id'] ?? $userInfo['sub'] ?? $email);
+            $userData = [
+                'email' => $email,
+                'name' => $userInfo['name'] ?? $userInfo['full_name'] ?? 'User',
+                'nim' => $userInfo['nim'] ?? $userInfo['username'] ?? null,
+                'photo_url' => $userInfo['photo'] ?? $userInfo['avatar'] ?? null,
+                'raw_data' => $userInfo,
+            ];
 
+            // Try to find existing user by sso_id first, then by email
+            $user = User::where('sso_id', $ssoId)->first()
+                ?? User::where('email', $email)->first();
+
+            if ($user) {
+                $user->update(array_merge($userData, ['sso_id' => $ssoId]));
+            } else {
+                $user = User::create(array_merge($userData, ['sso_id' => $ssoId]));
+            }
             // Determine all roles for this account (super_admin / org_admin / student)
             $roles = $this->determineRoles($user->email);
 
@@ -101,27 +108,27 @@ class AuthController extends Controller
 
                 $request->session()->put('user_role', $role);
 
-            // Set org admin context if applicable
-            $orgId = null;
-            if ($role === 'org_admin') {
-                $adminOrg = OrganizationAdmin::where('sso_email', $user->email)
-                    ->where('is_active', true)
-                    ->first();
+                // Set org admin context if applicable
+                $orgId = null;
+                if ($role === 'org_admin') {
+                    $adminOrg = OrganizationAdmin::where('sso_email', $user->email)
+                        ->where('is_active', true)
+                        ->first();
 
-                if ($adminOrg) {
-                    session(['admin_organization_id' => $adminOrg->organization_id]);
-                    $orgId = $adminOrg->organization_id;
+                    if ($adminOrg) {
+                        session(['admin_organization_id' => $adminOrg->organization_id]);
+                        $orgId = $adminOrg->organization_id;
+                    }
                 }
-            }
 
-            ActivityLog::log('login', "User {$user->name} logged in via SSO as {$role}", $orgId);
+                ActivityLog::log('login', "User {$user->name} logged in via SSO as {$role}", $orgId);
 
-            // Redirect based on role
-            return match ($role) {
-                'super_admin' => redirect()->route('superadmin.dashboard'),
-                'org_admin' => redirect()->route('admin.dashboard'),
-                default => redirect()->route('student.organizations.index'),
-            };
+                // Redirect based on role
+                return match ($role) {
+                    'super_admin' => redirect()->route('superadmin.dashboard'),
+                    'org_admin' => redirect()->route('admin.dashboard'),
+                    default => redirect()->route('student.organizations.index'),
+                };
             }
 
             // Jika punya lebih dari satu role, arahkan ke halaman pemilih role

@@ -72,7 +72,7 @@
 </div>
 
 <!-- Quick Actions -->
-<div class="grid md:grid-cols-3 gap-4 mb-8">
+<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 mb-8">
     <a href="{{ route('admin.members.create') }}" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 hover:shadow-md transition-shadow group">
         <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-3 group-hover:bg-blue-200 transition-colors">
             <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

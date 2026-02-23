@@ -4,13 +4,15 @@
 
 @section('content')
 <div x-data="{ tab: 'info' }">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div class="flex flex-col gap-4 mb-6">
         <!-- Tabs -->
-        <div class="flex gap-1 bg-white rounded-xl border border-gray-200 p-1 w-fit">
-            <button @click="tab = 'info'" :class="tab === 'info' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Informasi</button>
-            <button @click="tab = 'structure'" :class="tab === 'structure' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Struktur</button>
-            <button @click="tab = 'members'" :class="tab === 'members' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Anggota</button>
-            <button @click="tab = 'programs'" :class="tab === 'programs' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">Program Kerja</button>
+        <div class="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div class="flex gap-1 bg-white rounded-xl border border-gray-200 p-1 w-max sm:w-fit">
+                <button @click="tab = 'info'" :class="tab === 'info' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">Informasi</button>
+                <button @click="tab = 'structure'" :class="tab === 'structure' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">Struktur</button>
+                <button @click="tab = 'members'" :class="tab === 'members' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">Anggota</button>
+                <button @click="tab = 'programs'" :class="tab === 'programs' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'" class="px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">Program Kerja</button>
+            </div>
         </div>
 
         <!-- Period Filter -->
@@ -27,15 +29,15 @@
     <!-- Info Tab -->
     <div x-show="tab === 'info'" x-transition>
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <div class="flex items-start gap-5 mb-6">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 mb-6 text-center sm:text-left">
                 @if($organization->logo_url)
-                <img src="{{ $organization->logo_url }}" class="w-24 h-24 rounded-2xl object-cover shadow">
+                <img src="{{ $organization->logo_url }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow flex-shrink-0">
                 @else
-                <div class="w-24 h-24 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white text-3xl font-bold">{{ $organization->initials }}</div>
+                <div class="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-bold flex-shrink-0">{{ $organization->initials }}</div>
                 @endif
                 <div>
-                    <h2 class="text-2xl font-bold text-gray-900">{{ $organization->name }}</h2>
-                    <div class="flex items-center gap-2 mt-2">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $organization->name }}</h2>
+                    <div class="flex items-center justify-center sm:justify-start gap-2 mt-2 flex-wrap">
                         <span class="inline-flex px-3 py-1 text-xs font-medium rounded-full {{ $organization->category_badge_color }}">{{ $organization->category }}</span>
                         @if($organization->faculty)
                         <span class="text-sm text-gray-500">{{ $organization->faculty }}</span>
@@ -104,7 +106,7 @@
 
     <!-- Members Tab -->
     <div x-show="tab === 'members'" x-transition>
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50">
@@ -148,12 +150,12 @@
         <div class="space-y-4">
             @forelse($workPrograms as $prog)
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <div class="flex items-start justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
                         <h3 class="font-semibold text-gray-900">{{ $prog->title }}</h3>
                         <p class="text-sm text-gray-500 mt-1">Tahun {{ $prog->year }}</p>
                     </div>
-                    <a href="{{ route('student.organizations.pdf', [$organization->slug, $prog->id]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-700 text-xs font-medium rounded-lg hover:bg-green-100">
+                    <a href="{{ route('student.organizations.pdf', [$organization->slug, $prog->id]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-700 text-xs font-medium rounded-lg hover:bg-green-100 self-start flex-shrink-0">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>

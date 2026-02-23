@@ -37,10 +37,15 @@
             <div x-data="{ admins: {{ json_encode($organization->admins->map(fn($a) => ['email' => $a->sso_email, 'name' => $a->sso_name])->values()->toArray() ?: [['email' => '', 'name' => '']]) }} }">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Email Admin SSO</label>
                 <div class="space-y-3">
+                    <div class="flex gap-3">
+                        <span class="flex-1 text-xs font-medium text-gray-500 pl-1">Email</span>
+                        <span class="flex-1 text-xs font-medium text-gray-500 pl-1">Nama</span>
+                        <span class="w-10" x-show="admins.length > 1"></span>
+                    </div>
                     <template x-for="(admin, index) in admins" :key="index">
                         <div class="flex gap-3">
                             <input type="email" :name="'admin_emails[' + index + ']'" x-model="admin.email" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500" placeholder="email@unpatti.ac.id">
-                            <input type="text" :name="'admin_names[' + index + ']'" x-model="admin.name" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500" placeholder="Nama">
+                            <input type="text" :name="'admin_names[' + index + ']'" x-model="admin.name" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500" placeholder="Nama admin">
                             <button type="button" @click="admins.splice(index, 1)" x-show="admins.length > 1" class="p-2.5 text-red-500 hover:bg-red-50 rounded-lg">✕</button>
                         </div>
                     </template>

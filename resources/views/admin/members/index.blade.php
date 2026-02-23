@@ -2,12 +2,22 @@
 @section('page-title', 'Anggota')
 @section('header-actions')
 @if(!($isReadOnly ?? false))
-<a href="{{ route('admin.members.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700">
-    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-    </svg>
-    Tambah Anggota
-</a>
+<div class="flex flex-wrap gap-2">
+    <a href="{{ route('admin.members.create') }}" class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="hidden sm:inline">Tambah</span>
+        <span class="sm:hidden">+</span>
+    </a>
+    <a href="{{ route('admin.members.bulk-create') }}" class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        <span class="hidden sm:inline">Tambah Massal</span>
+        <span class="sm:hidden">Massal</span>
+    </a>
+</div>
 @endif
 @endsection
 
@@ -21,7 +31,7 @@
             @endforeach
         </select>
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama / NIM..."
-            class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 w-64">
+            class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 w-full sm:w-64">
         <select name="role" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
             <option value="">Semua Jabatan</option>
             @foreach(\App\Models\Member::ROLE_LABELS as $key => $label)

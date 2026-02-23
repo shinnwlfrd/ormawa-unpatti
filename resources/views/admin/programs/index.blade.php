@@ -67,8 +67,8 @@
 <div class="space-y-4">
     @forelse($programs as $program)
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 hover:shadow-md transition-shadow">
-        <div class="flex items-start justify-between">
-            <div class="flex-1">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 mb-2">
                     <h3 class="text-lg font-semibold text-gray-900">{{ $program->title }}</h3>
                     <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $program->program_type === 'general' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800' }}">
@@ -85,7 +85,7 @@
                 @endif
                 <p class="text-sm text-gray-500 mt-2">Total Anggaran: <span class="font-semibold text-gray-900">Rp {{ number_format($program->total_budget, 0, ',', '.') }}</span></p>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1 flex-shrink-0 self-start">
                 <a href="{{ route('admin.programs.pdf', $program->id) }}" class="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg" title="Download PDF">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
