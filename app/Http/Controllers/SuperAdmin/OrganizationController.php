@@ -68,6 +68,8 @@ class OrganizationController extends Controller
             'logo' => 'nullable|image|max:5120',
             'admin_emails' => 'nullable|array',
             'admin_emails.*' => 'nullable|email',
+            'admin_names' => 'nullable|array',
+            'admin_names.*' => 'nullable|string|max:255',
         ], [
             'name.required' => 'Nama organisasi harus diisi.',
             'name.unique' => 'Nama organisasi sudah digunakan.',
@@ -76,14 +78,16 @@ class OrganizationController extends Controller
             'logo.max' => 'Ukuran logo maksimal 5MB.',
         ]);
 
-        // Collect admin emails (SSO login itself validates the account)
+        // Collect admin emails and names
         $validAdminEmails = [];
+        $adminNames = $request->input('admin_names', []);
         if (!empty($validated['admin_emails'])) {
-            foreach ($validated['admin_emails'] as $email) {
+            foreach ($validated['admin_emails'] as $index => $email) {
                 if (!empty($email)) {
+                    $name = $adminNames[$index] ?? '';
                     $validAdminEmails[] = [
                         'email' => $email,
-                        'name' => explode('@', $email)[0],
+                        'name' => !empty($name) ? $name : explode('@', $email)[0],
                     ];
                 }
             }
@@ -206,16 +210,20 @@ class OrganizationController extends Controller
             'logo' => 'nullable|image|max:5120',
             'admin_emails' => 'nullable|array',
             'admin_emails.*' => 'nullable|email',
+            'admin_names' => 'nullable|array',
+            'admin_names.*' => 'nullable|string|max:255',
         ]);
 
-        // Collect admin emails (SSO login itself validates the account)
+        // Collect admin emails and names
         $validAdminEmails = [];
+        $adminNames = $request->input('admin_names', []);
         if (!empty($validated['admin_emails'])) {
-            foreach ($validated['admin_emails'] as $email) {
+            foreach ($validated['admin_emails'] as $index => $email) {
                 if (!empty($email)) {
+                    $name = $adminNames[$index] ?? '';
                     $validAdminEmails[] = [
                         'email' => $email,
-                        'name' => explode('@', $email)[0],
+                        'name' => !empty($name) ? $name : explode('@', $email)[0],
                     ];
                 }
             }
