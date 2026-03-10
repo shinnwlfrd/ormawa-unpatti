@@ -83,7 +83,7 @@ class MemberController extends Controller
             ->get();
         $roles = Member::ROLE_LABELS;
 
-        return view('admin.members.create', compact('organization', 'periods', 'divisions', 'roles'));
+        return view('admin.members.create', compact('organization', 'periods', 'divisions', 'roles', 'currentPeriod'));
     }
 
     public function store(Request $request)
@@ -92,6 +92,7 @@ class MemberController extends Controller
 
         $validated = $request->validate([
             'nim' => 'required|string|max:50',
+            'student_name' => 'nullable|string|max:255',
             'period_id' => 'required|exists:periods,id',
             'role' => [
                 'required',
@@ -101,7 +102,7 @@ class MemberController extends Controller
             'division_id' => 'nullable|exists:divisions,id',
             'join_date' => 'required|date',
         ], [
-            'nim.required' => 'NIM harus diisi.',
+            'nim.required' => 'Pilih mahasiswa dari pencarian terlebih dahulu.',
             'period_id.required' => 'Periode harus dipilih.',
             'role.required' => 'Jabatan harus dipilih.',
             'join_date.required' => 'Tanggal bergabung harus diisi.',
@@ -118,13 +119,16 @@ class MemberController extends Controller
         $nimEmail = $validated['nim'] . '@student.unpatti.ac.id';
         $ssoCheck = $ssoService->checkUser($nimEmail);
 
+        // Use student_name from SIAKAD search, then SSO check, then fallback
+        $studentName = $validated['student_name'] ?? $ssoCheck['name'] ?? $request->input('name', 'Mahasiswa ' . $validated['nim']);
+
         // Create or find user
         $user = User::firstOrCreate(
             ['nim' => $validated['nim']],
             [
                 'sso_id' => $ssoCheck['id'] ?? ('manual_' . $validated['nim']),
                 'email' => $nimEmail,
-                'name' => $ssoCheck['name'] ?? $request->input('name', 'Mahasiswa ' . $validated['nim']),
+                'name' => $studentName,
             ]
         );
 

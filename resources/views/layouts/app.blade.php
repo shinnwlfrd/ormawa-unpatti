@@ -68,7 +68,7 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-sm font-bold text-gray-900 leading-tight">Org Mahasiswa</h1>
+                    <h1 class="text-sm font-bold text-gray-900 leading-tight">Organisasi Mahasiswa</h1>
                     <p class="text-xs text-gray-500">Universitas Pattimura</p>
                 </div>
                 <button @click="sidebarOpen = false" class="lg:hidden ml-auto text-gray-400 hover:text-gray-600">

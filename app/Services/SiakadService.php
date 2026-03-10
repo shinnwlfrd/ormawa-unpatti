@@ -13,7 +13,7 @@ class SiakadService
 
     public function __construct()
     {
-        $this->baseUrl = config('siakad.base_url');
+        $this->baseUrl = rtrim(config('siakad.base_url'), '/');
         $this->apiKey = config('siakad.api_key');
         $this->useMock = config('siakad.use_mock', true);
     }
@@ -41,34 +41,51 @@ class SiakadService
 
     /**
      * Pencarian ke API SIAKAD yang sebenarnya.
-     * TODO: Sesuaikan endpoint, parameter, dan response mapping
-     *       saat API dari operator sudah tersedia.
+     * Endpoint: GET /api/v1/mahasiswa?filter.search={query}&page.size={limit}
      */
     protected function apiSearchStudents(string $query, int $limit): array
     {
         try {
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
-                'Authorization' => 'Bearer ' . $this->apiKey,
-            ])->get($this->baseUrl . config('siakad.endpoints.search_students'), [
-                'q' => $query,
-                'limit' => $limit,
-            ]);
+            ])
+                ->when($this->apiKey, function ($http) {
+                    return $http->withToken($this->apiKey);
+                })
+                ->timeout(15)
+                ->get($this->baseUrl . config('siakad.endpoints.search_students'), [
+                    'filter.search' => $query,
+                    'page.size' => 100, // Request more data for client-side filtering
+                    'page' => 1,
+                    'sort' => 'nama_mahasiswa',
+                ]);
 
             if ($response->successful()) {
                 $data = $response->json();
+                $queryLower = strtolower($query);
 
-                // TODO: Sesuaikan mapping response sesuai format API SIAKAD
-                // Contoh format yang diharapkan:
-                // [
-                //     { "nim": "202351051", "name": "Putra Ramadhan" },
-                //     { "nim": "202351052", "name": "Putra Aditya" },
-                // ]
-                return collect($data['data'] ?? $data)
-                    ->map(fn($student) => [
-                        'nim' => $student['nim'] ?? '',
-                        'name' => $student['name'] ?? $student['nama'] ?? '',
-                    ])
+                // Map dari format SIAKAD API ke format internal
+                return collect($data['data'] ?? [])
+                    ->map(function ($student) {
+                        $nim = $student['nim'] ?? null;
+
+                        if (!$nim) {
+                            return null;
+                        }
+
+                        return [
+                            'nim' => $nim,
+                            'name' => $student['nama_mahasiswa'] ?? $student['nama'] ?? '',
+                            'prodi' => $student['program_studi']['nama'] ?? null,
+                            'fakultas' => $student['fakultas']['nama'] ?? null,
+                        ];
+                    })
+                    ->filter() // Remove nulls (students without NIM)
+                    ->filter(function ($student) use ($queryLower) {
+                        // Client-side filter — API mungkin tidak mendukung filter.search
+                        return str_contains(strtolower($student['nim']), $queryLower)
+                            || str_contains(strtolower($student['name']), $queryLower);
+                    })
                     ->take($limit)
                     ->values()
                     ->toArray();
@@ -77,6 +94,7 @@ class SiakadService
             Log::warning('SIAKAD API: Non-successful response', [
                 'status' => $response->status(),
                 'query' => $query,
+                'body' => $response->body(),
             ]);
 
             return [];
