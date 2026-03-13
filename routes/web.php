@@ -9,6 +9,7 @@ use App\Http\Controllers\SSO\AuthController;
 use App\Http\Controllers\Student\OrganizationController as StudentOrganizationController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\OrganizationController;
+use App\Http\Controllers\SuperAdmin\StudentController;
 use Illuminate\Support\Facades\Route;
 
 // Public landing page
@@ -25,6 +26,10 @@ Route::prefix('sso')->name('sso.')->group(function () {
     // Pemilihan role ketika akun memiliki lebih dari satu role
     Route::get('/choose-role', [AuthController::class, 'chooseRole'])->name('choose-role.show');
     Route::post('/choose-role', [AuthController::class, 'storeRole'])->name('choose-role.store');
+
+    // Pemilihan organisasi ketika admin mengelola lebih dari satu organisasi
+    Route::get('/choose-organization', [AuthController::class, 'chooseOrganization'])->name('choose-organization.show');
+    Route::post('/choose-organization', [AuthController::class, 'storeOrganization'])->name('choose-organization.store');
 });
 
 // Super Admin Routes
@@ -32,6 +37,9 @@ Route::middleware(['role:super_admin'])->prefix('superadmin')->name('superadmin.
     Route::get('/dashboard', [SuperAdminDashboardController::class, 'dashboard'])->name('dashboard');
     Route::resource('organizations', OrganizationController::class);
     Route::get('/organizations/{id}/view', [OrganizationController::class, 'view'])->name('organizations.view');
+
+    Route::get('/students', [StudentController::class, 'index'])->name('students.index');
+    Route::get('/students/{id}', [StudentController::class, 'show'])->name('students.show');
 });
 
 // Organization Admin Routes

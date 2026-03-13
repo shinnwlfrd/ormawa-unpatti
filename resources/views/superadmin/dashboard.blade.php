@@ -18,9 +18,9 @@
 
 <!-- Statistics Cards -->
 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
-    <div class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+    <a href="{{ route('superadmin.organizations.index') }}" class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md hover:border-blue-200 transition-all cursor-pointer group">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center group-hover:bg-blue-200 transition-colors">
                 <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
@@ -30,10 +30,10 @@
                 <p class="text-xs text-gray-500">Organisasi</p>
             </div>
         </div>
-    </div>
-    <div class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+    </a>
+    <a href="{{ route('superadmin.students.index') }}" class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md hover:border-green-200 transition-all cursor-pointer group">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+            <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center group-hover:bg-green-200 transition-colors">
                 <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m6 5.197V20" />
                 </svg>
@@ -43,10 +43,10 @@
                 <p class="text-xs text-gray-500">Mahasiswa</p>
             </div>
         </div>
-    </div>
-    <div class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+    </a>
+    <a href="{{ route('superadmin.organizations.index') }}" class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md hover:border-purple-200 transition-all cursor-pointer group">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center group-hover:bg-purple-200 transition-colors">
                 <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
@@ -56,10 +56,10 @@
                 <p class="text-xs text-gray-500">Anggota Aktif</p>
             </div>
         </div>
-    </div>
-    <div class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+    </a>
+    <a href="{{ route('superadmin.organizations.index') }}" class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md hover:border-yellow-200 transition-all cursor-pointer group">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center">
+            <div class="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center group-hover:bg-yellow-200 transition-colors">
                 <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
                 </svg>
@@ -69,10 +69,10 @@
                 <p class="text-xs text-gray-500">Divisi</p>
             </div>
         </div>
-    </div>
-    <div class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+    </a>
+    <a href="{{ route('superadmin.organizations.index') }}" class="stat-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md hover:border-pink-200 transition-all cursor-pointer group">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center">
+            <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center group-hover:bg-pink-200 transition-colors">
                 <svg class="w-6 h-6 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
@@ -82,7 +82,7 @@
                 <p class="text-xs text-gray-500">Program Kerja</p>
             </div>
         </div>
-    </div>
+    </a>
 </div>
 
 <!-- Latest Organizations -->
@@ -103,7 +103,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($latestOrganizations as $org)
-                <tr class="hover:bg-gray-50 transition-colors">
+                <tr class="hover:bg-gray-50 transition-colors cursor-pointer" onclick="window.location='{{ route('superadmin.organizations.show', $org->id) }}'">
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-3">
                             @if($org->logo_url)

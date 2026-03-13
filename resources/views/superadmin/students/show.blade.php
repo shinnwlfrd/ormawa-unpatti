@@ -1,0 +1,77 @@
+@extends('layouts.app')
+@section('page-title', $student['name'] ?? 'Detail Mahasiswa')
+@section('page-subtitle', 'NIM: ' . ($student['nim'] ?? '-'))
+
+@section('content')
+<div class="mb-6">
+    <a href="{{ route('superadmin.students.index') }}" class="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Kembali ke Daftar Mahasiswa
+    </a>
+</div>
+
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Informasi Mahasiswa</h2>
+    </div>
+
+    <div class="p-6">
+        <div class="flex items-start gap-6 mb-8">
+            @if(!empty($student['foto_url']))
+                <img src="{{ $student['foto_url'] }}" alt="{{ $student['name'] }}" class="w-24 h-24 rounded-2xl object-cover border border-gray-200">
+            @else
+                <div class="w-24 h-24 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl font-bold">
+                    {{ strtoupper(substr($student['name'] ?? 'M', 0, 2)) }}
+                </div>
+            @endif
+            <div>
+                <h3 class="text-xl font-bold text-gray-900">{{ $student['name'] ?? '-' }}</h3>
+                <p class="text-sm text-gray-500 mt-1">
+                    <span class="inline-flex px-2.5 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-700">
+                        {{ $student['nim'] ?? '-' }}
+                    </span>
+                </p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">NIM</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['nim'] ?? '-' }}</p>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">Nama Lengkap</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['name'] ?? '-' }}</p>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">Jenis Kelamin</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['jenis_kelamin'] ?? '-' }}</p>
+                </div>
+                @if(!empty($student['email']))
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">Email</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['email'] }}</p>
+                </div>
+                @endif
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">Program Studi</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['prodi'] ?? '-' }}</p>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">Jurusan</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['jurusan'] ?? '-' }}</p>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 uppercase">Fakultas</label>
+                    <p class="mt-1 text-sm text-gray-900">{{ $student['fakultas'] ?? '-' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

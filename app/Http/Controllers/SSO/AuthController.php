@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SSO;
 
 use App\Http\Controllers\Controller;
+use App\Models\Organization;
 use App\Models\OrganizationAdmin;
 use App\Models\User;
 use App\Models\ActivityLog;
@@ -108,25 +109,15 @@ class AuthController extends Controller
 
                 $request->session()->put('user_role', $role);
 
-                // Set org admin context if applicable
-                $orgId = null;
-                if ($role === 'org_admin') {
-                    $adminOrg = OrganizationAdmin::where('sso_email', $user->email)
-                        ->where('is_active', true)
-                        ->first();
+                ActivityLog::log('login', "User {$user->name} logged in via SSO as {$role}", null);
 
-                    if ($adminOrg) {
-                        session(['admin_organization_id' => $adminOrg->organization_id]);
-                        $orgId = $adminOrg->organization_id;
-                    }
+                // Untuk org_admin, cek apakah punya lebih dari satu organisasi
+                if ($role === 'org_admin') {
+                    return $this->handleOrgAdminRedirect($user->email);
                 }
 
-                ActivityLog::log('login', "User {$user->name} logged in via SSO as {$role}", $orgId);
-
-                // Redirect based on role
                 return match ($role) {
                     'super_admin' => redirect()->route('superadmin.dashboard'),
-                    'org_admin' => redirect()->route('admin.dashboard'),
                     default => redirect()->route('student.organizations.index'),
                 };
             }
@@ -182,19 +173,12 @@ class AuthController extends Controller
 
             $request->session()->put('user_role', $role);
 
-            // Set org admin context if applicable
             if ($role === 'org_admin') {
-                $adminOrg = OrganizationAdmin::where('sso_email', $email)
-                    ->where('is_active', true)
-                    ->first();
-                if ($adminOrg) {
-                    session(['admin_organization_id' => $adminOrg->organization_id]);
-                }
+                return $this->handleOrgAdminRedirect($email);
             }
 
             return match ($role) {
                 'super_admin' => redirect()->route('superadmin.dashboard'),
-                'org_admin' => redirect()->route('admin.dashboard'),
                 default => redirect()->route('student.organizations.index'),
             };
         }
@@ -239,23 +223,17 @@ class AuthController extends Controller
 
         $request->session()->put('user_role', $selected);
 
-        // Set org admin context if applicable
-        if ($selected === 'org_admin') {
-            $email = $request->session()->get('user_email');
-            $adminOrg = OrganizationAdmin::where('sso_email', $email)
-                ->where('is_active', true)
-                ->first();
-            if ($adminOrg) {
-                session(['admin_organization_id' => $adminOrg->organization_id]);
-            }
-        }
-
         $userName = $request->session()->get('user_name', 'Unknown');
         ActivityLog::log('select_role', "User {$userName} selected role {$selected}", null);
 
+        // Untuk org_admin, cek apakah punya lebih dari satu organisasi
+        if ($selected === 'org_admin') {
+            $email = $request->session()->get('user_email');
+            return $this->handleOrgAdminRedirect($email);
+        }
+
         return match ($selected) {
             'super_admin' => redirect()->route('superadmin.dashboard'),
-            'org_admin' => redirect()->route('admin.dashboard'),
             default => redirect()->route('student.organizations.index'),
         };
     }
@@ -290,6 +268,84 @@ class AuthController extends Controller
         }
 
         return $roles;
+    }
+
+    /**
+     * Handle redirect for org_admin: jika punya 1 organisasi langsung masuk,
+     * jika punya 2+ organisasi arahkan ke halaman pemilih organisasi.
+     */
+    protected function handleOrgAdminRedirect(string $email)
+    {
+        $adminOrgs = OrganizationAdmin::where('sso_email', $email)
+            ->where('is_active', true)
+            ->get();
+
+        if ($adminOrgs->count() === 1) {
+            // Hanya 1 organisasi, langsung masuk
+            session(['admin_organization_id' => $adminOrgs->first()->organization_id]);
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($adminOrgs->count() > 1) {
+            // Lebih dari 1 organisasi, simpan daftar org_ids ke session lalu arahkan ke pemilih
+            session(['admin_org_ids' => $adminOrgs->pluck('organization_id')->toArray()]);
+            return redirect()->route('sso.choose-organization.show');
+        }
+
+        // Tidak punya organisasi sama sekali (seharusnya tidak terjadi)
+        return redirect()->route('home')->with('error', 'Akun Anda belum ditugaskan ke organisasi manapun.');
+    }
+
+    /**
+     * Halaman pemilih organisasi untuk admin yang mengelola lebih dari 1 organisasi.
+     */
+    public function chooseOrganization(Request $request)
+    {
+        if (!$request->session()->get('sso_authenticated') || $request->session()->get('user_role') !== 'org_admin') {
+            return redirect()->route('home');
+        }
+
+        $orgIds = $request->session()->get('admin_org_ids', []);
+
+        if (empty($orgIds)) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        $organizations = Organization::whereIn('id', $orgIds)->get();
+
+        return view('auth.choose-organization', [
+            'organizations' => $organizations,
+        ]);
+    }
+
+    /**
+     * Simpan organisasi yang dipilih admin dan redirect ke dashboard.
+     */
+    public function storeOrganization(Request $request)
+    {
+        if (!$request->session()->get('sso_authenticated') || $request->session()->get('user_role') !== 'org_admin') {
+            return redirect()->route('home');
+        }
+
+        $request->validate([
+            'organization_id' => ['required', 'string'],
+        ]);
+
+        $orgId = $request->input('organization_id');
+        $allowedIds = $request->session()->get('admin_org_ids', []);
+
+        // Pastikan organisasi yang dipilih memang ada dalam daftar yang dikelola
+        if (!in_array($orgId, $allowedIds)) {
+            abort(403, 'Anda tidak memiliki akses ke organisasi ini.');
+        }
+
+        session(['admin_organization_id' => $orgId]);
+
+        $org = Organization::find($orgId);
+        $userName = $request->session()->get('user_name', 'Unknown');
+        ActivityLog::log('select_organization', "User {$userName} memilih organisasi: {$org->name}", $orgId);
+
+        return redirect()->route('admin.dashboard');
     }
 
     /**

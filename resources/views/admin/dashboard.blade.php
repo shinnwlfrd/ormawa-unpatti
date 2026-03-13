@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('page-title', 'Dashboard')
-@section('page-subtitle', session('org_name', 'Organisasi'))
+@section('page-title', $organization->name ?? 'Dashboard')
+@section('page-subtitle', 'Dashboard')
 
 @section('content')
 <!-- Period Selector -->
