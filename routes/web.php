@@ -8,8 +8,10 @@ use App\Http\Controllers\OrgAdmin\WorkProgramController;
 use App\Http\Controllers\SSO\AuthController;
 use App\Http\Controllers\Student\OrganizationController as StudentOrganizationController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\DivisionController as SuperAdminDivisionController;
 use App\Http\Controllers\SuperAdmin\OrganizationController;
 use App\Http\Controllers\SuperAdmin\StudentController;
+use App\Http\Controllers\SuperAdmin\WorkProgramController as SuperAdminWorkProgramController;
 use Illuminate\Support\Facades\Route;
 
 // Public landing page
@@ -40,6 +42,9 @@ Route::middleware(['role:super_admin'])->prefix('superadmin')->name('superadmin.
 
     Route::get('/students', [StudentController::class, 'index'])->name('students.index');
     Route::get('/students/{id}', [StudentController::class, 'show'])->name('students.show');
+
+    Route::get('/divisions', [SuperAdminDivisionController::class, 'index'])->name('divisions.index');
+    Route::get('/programs', [SuperAdminWorkProgramController::class, 'index'])->name('programs.index');
 });
 
 // Organization Admin Routes

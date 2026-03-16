@@ -74,4 +74,55 @@
         </div>
     </div>
 </div>
+
+{{-- Organisasi yang diikuti --}}
+@if($memberships->isNotEmpty())
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-6">
+    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Organisasi yang Diikuti</h2>
+        <p class="text-sm text-gray-500 mt-0.5">{{ $memberships->count() }} organisasi</p>
+    </div>
+
+    <div class="divide-y divide-gray-100">
+        @foreach($memberships as $membership)
+        <div class="px-6 py-4 hover:bg-gray-50 transition-colors cursor-pointer"
+             onclick="window.location='{{ route('superadmin.organizations.show', $membership->organization_id) }}'">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    @if($membership->organization->logo_url)
+                        <img src="{{ $membership->organization->logo_url }}" alt="{{ $membership->organization->name }}" class="w-12 h-12 rounded-xl object-cover">
+                    @else
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white text-sm font-bold">
+                            {{ $membership->organization->initials }}
+                        </div>
+                    @endif
+                    <div>
+                        <h4 class="font-semibold text-gray-900">{{ $membership->organization->name }}</h4>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $membership->organization->category_badge_color }}">
+                                {{ $membership->organization->category }}
+                            </span>
+                            @if($membership->organization->faculty)
+                                <span class="text-xs text-gray-500">{{ $membership->organization->faculty }}</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="inline-flex px-2.5 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700 capitalize">
+                        {{ str_replace('_', ' ', $membership->role) }}
+                    </span>
+                    @if($membership->period)
+                        <p class="text-xs text-gray-500 mt-1">Periode {{ $membership->period->name }}</p>
+                    @endif
+                    @if($membership->division)
+                        <p class="text-xs text-gray-400">{{ $membership->division->name }}</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+        @endforeach
+    </div>
+</div>
+@endif
 @endsection

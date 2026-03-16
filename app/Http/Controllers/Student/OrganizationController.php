@@ -13,43 +13,27 @@ use Illuminate\Http\Request;
 
 class OrganizationController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): \Illuminate\Contracts\View\View|\Illuminate\Http\RedirectResponse
     {
-        $query = Organization::active();
+        $userId = session('user_id');
 
-        if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
+        if (!$userId) {
+            return redirect()->route('sso.login');
         }
 
-        if ($request->filled('category')) {
-            $query->byCategory($request->category);
-        }
+        // Get organization IDs where this student is an active member
+        $orgIds = Member::where('user_id', $userId)
+            ->where('status', 'active')
+            ->pluck('organization_id')
+            ->unique();
 
-        if ($request->filled('faculty')) {
-            $query->byFaculty($request->faculty);
-        }
-
-        $organizations = $query->withCount(['members' => fn($q) => $q->where('status', 'active')])
+        $organizations = Organization::active()
+            ->whereIn('id', $orgIds)
+            ->withCount(['members' => fn($q) => $q->where('status', 'active')])
             ->orderBy('name')
-            ->paginate(12)
-            ->withQueryString();
+            ->get();
 
-        $categories = ['BEM', 'HIMA', 'UKM', 'ORMAWA', 'KOMUNITAS', 'LAINNYA'];
-        $faculties = [
-            'Fakultas Hukum',
-            'Fakultas Teknik',
-            'Fakultas Ekonomi dan Bisnis',
-            'Fakultas Pertanian',
-            'Fakultas Kedokteran',
-            'Fakultas Ilmu Sosial dan Ilmu Politik',
-            'Fakultas Sains dan Teknologi',
-            'Fakultas Perikanan dan Ilmu Kelautan',
-            'Fakultas Keguruan dan Ilmu Pendidikan',
-            'Pascasarjana',
-            'PSDKU',
-        ];
-
-        return view('student.organizations.index', compact('organizations', 'categories', 'faculties'));
+        return view('student.organizations.index', compact('organizations'));
     }
 
     public function show(Request $request, $slug)

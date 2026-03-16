@@ -11,19 +11,33 @@
 
 @section('content')
 <!-- Search & Filter -->
-<div class="mb-6 flex flex-col sm:flex-row gap-3">
-    <form method="GET" class="flex-1 flex flex-wrap gap-3">
-        <div class="w-full sm:flex-1">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari organisasi..."
-                class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6">
+    <form method="GET" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+        <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Cari Organisasi</label>
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Nama organisasi..."
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
-        <select name="category" onchange="this.form.submit()" class="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            <option value="">Semua Kategori</option>
-            @foreach($categories as $cat)
-            <option value="{{ $cat }}" {{ request('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
-            @endforeach
-        </select>
-        <button type="submit" class="w-full sm:w-auto px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors text-sm font-medium">Cari</button>
+        <div class="flex-1 sm:max-w-xs">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Kategori</label>
+            <select name="category" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Semua Kategori</option>
+                @foreach($categories as $cat)
+                <option value="{{ $cat }}" {{ request('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shadow-sm">
+                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                Cari
+            </button>
+            @if(request('search') || request('category'))
+                <a href="{{ route('superadmin.organizations.index') }}" class="inline-flex items-center px-3 py-2 bg-gray-100 text-gray-600 text-sm rounded-lg hover:bg-gray-200 transition">Reset</a>
+            @endif
+        </div>
     </form>
 </div>
 
@@ -43,7 +57,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($organizations as $index => $org)
-                <tr class="hover:bg-gray-50 transition-colors">
+                <tr class="hover:bg-gray-50 transition-colors cursor-pointer" onclick="window.location='{{ route('superadmin.organizations.show', $org->id) }}'">
                     <td class="px-6 py-4 text-sm text-gray-500">{{ $organizations->firstItem() + $index }}</td>
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-3">
@@ -95,8 +109,41 @@
         </table>
     </div>
     @if($organizations->hasPages())
-    <div class="px-6 py-4 border-t border-gray-100">
-        {{ $organizations->links() }}
+    <div class="mt-6 flex items-center justify-center gap-2">
+        {{-- Previous Page --}}
+        @if($organizations->currentPage() > 1)
+            <a href="{{ $organizations->previousPageUrl() }}"
+               class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                Sebelumnya
+            </a>
+        @endif
+
+        {{-- Page Numbers --}}
+        @php
+            $start = max(1, $organizations->currentPage() - 2);
+            $end = min($organizations->lastPage(), $organizations->currentPage() + 2);
+        @endphp
+
+        @for($p = $start; $p <= $end; $p++)
+            <a href="{{ $organizations->url($p) }}"
+               class="inline-flex items-center justify-center w-10 h-10 text-sm font-medium rounded-lg transition {{ $p == $organizations->currentPage() ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50' }}">
+                {{ $p }}
+            </a>
+        @endfor
+
+        {{-- Next Page --}}
+        @if($organizations->hasMorePages())
+            <a href="{{ $organizations->nextPageUrl() }}"
+               class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                Selanjutnya
+                <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </a>
+        @endif
     </div>
     @endif
 </div>

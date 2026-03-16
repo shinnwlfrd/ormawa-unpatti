@@ -42,7 +42,7 @@ class OrganizationController extends Controller
 
         $organizations = $query->withCount(['members' => fn($q) => $q->where('status', 'active')])
             ->orderBy('name')
-            ->paginate(20)
+            ->paginate(15)
             ->withQueryString();
 
         $categories = self::CATEGORIES;

@@ -2,16 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\ActivityMatrix;
-use App\Models\BudgetDetail;
 use App\Models\Division;
 use App\Models\Member;
 use App\Models\Organization;
 use App\Models\OrganizationAdmin;
 use App\Models\Period;
-use App\Models\PriorityProgram;
 use App\Models\User;
 use App\Models\WorkProgram;
+use App\Services\SiakadService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -19,108 +17,122 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Create sample users
-        $users = [];
-        $studentData = [
-            ['name' => 'Ahmad Rizky', 'nim' => '202351001'],
-            ['name' => 'Siti Nurhaliza', 'nim' => '202351002'],
-            ['name' => 'Budi Santoso', 'nim' => '202351003'],
-            ['name' => 'Dewi Lestari', 'nim' => '202351004'],
-            ['name' => 'Eko Prasetyo', 'nim' => '202351005'],
-            ['name' => 'Fatimah Zahra', 'nim' => '202351006'],
-            ['name' => 'Galih Pratama', 'nim' => '202351007'],
-            ['name' => 'Hana Pertiwi', 'nim' => '202351008'],
-            ['name' => 'Irfan Maulana', 'nim' => '202351009'],
-            ['name' => 'Jasmine Putri', 'nim' => '202351010'],
-            ['name' => 'Kevin Wijaya', 'nim' => '202351011'],
-            ['name' => 'Layla Safitri', 'nim' => '202351012'],
-            ['name' => 'Muhammad Faisal', 'nim' => '202351013'],
-            ['name' => 'Nadia Rahmawati', 'nim' => '202351014'],
-            ['name' => 'Oscar Tanaka', 'nim' => '202351015'],
-            ['name' => 'Putri Handayani', 'nim' => '202351016'],
-            ['name' => 'Reza Firmansyah', 'nim' => '202351017'],
-            ['name' => 'Sarah Amalia', 'nim' => '202351018'],
-            ['name' => 'Taufik Hidayat', 'nim' => '202351019'],
-            ['name' => 'Umar Faruq', 'nim' => '202351020'],
-        ];
+        // Fetch real students from SIAKAD API
+        $siakad = app(SiakadService::class);
+        $result = $siakad->listStudents(1, 100);
+        $apiStudents = $result['data'] ?? [];
 
-        foreach ($studentData as $data) {
+        if (!empty($apiStudents)) {
+            $this->command->info('Ditemukan ' . count($apiStudents) . ' mahasiswa dari SIAKAD API.');
+        } else {
+            $this->command->warn('SIAKAD API tidak tersedia.');
+        }
+
+        // Tambahkan 50 mahasiswa dummy
+        $dummyFirstNames = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eko', 'Fitri', 'Gunawan', 'Hana', 'Irfan', 'Julia', 'Kevin', 'Lina', 'Muhammad', 'Nadia', 'Oscar', 'Putri', 'Rendi', 'Sinta', 'Taufik', 'Umi', 'Vino', 'Wulan', 'Xena', 'Yusuf', 'Zahra', 'Agus', 'Bella', 'Chandra', 'Dian', 'Elsa', 'Fajar', 'Gita', 'Hendra', 'Indah', 'Joko', 'Kartika', 'Leo', 'Maya', 'Nurul', 'Oki', 'Pandu', 'Qori', 'Rina', 'Surya', 'Tari', 'Udin', 'Vera', 'Wahyu', 'Yanti', 'Zaki'];
+        $dummyLastNames = ['Wijaya', 'Santoso', 'Lestari', 'Rahayu', 'Prasetyo', 'Handayani', 'Putra', 'Sari', 'Hakim', 'Permata', 'Susanto', 'Marlina', 'Rizki', 'Amelia', 'Tanaka', 'Firmansyah', 'Hidayat', 'Kalsum', 'Setiawan', 'Wibowo'];
+
+        foreach ($dummyFirstNames as $i => $firstName) {
+            $nim = '202600' . str_pad($i + 1, 4, '0', STR_PAD_LEFT);
+            $lastName = $dummyLastNames[$i % count($dummyLastNames)];
+            $apiStudents[] = ['nim' => $nim, 'name' => "{$firstName} {$lastName}"];
+        }
+
+        $this->command->info('Total mahasiswa (API + dummy): ' . count($apiStudents));
+
+        // Create User records
+        $users = [];
+        foreach ($apiStudents as $student) {
+            $nim = $student['nim'] ?? null;
+            if (!$nim) {
+                continue;
+            }
+
             $users[] = User::create([
-                'sso_id' => 'sso_' . $data['nim'],
-                'email' => $data['nim'] . '@student.unpatti.ac.id',
-                'name' => $data['name'],
-                'nim' => $data['nim'],
+                'sso_id' => 'sso_' . $nim,
+                'email' => $nim . '@student.unpatti.ac.id',
+                'name' => $student['name'] ?? $nim,
+                'nim' => $nim,
             ]);
         }
 
-        // Create super admin user
-        $superAdmin = User::create([
-            'sso_id' => 'sso_202351051',
-            'email' => '202351051@student.unpatti.ac.id',
-            'name' => 'Super Admin',
-            'nim' => '202351051',
-        ]);
+        $this->command->info('Dibuat ' . count($users) . ' user.');
 
-        // Create organizations
+        // Create 20 organizations
         $orgs = [
-            [
-                'name' => 'BEM Fakultas Teknik',
-                'category' => 'BEM',
-                'faculty' => 'Fakultas Teknik',
-                'description' => 'Badan Eksekutif Mahasiswa Fakultas Teknik Universitas Pattimura merupakan organisasi tertinggi di tingkat fakultas yang berperan sebagai wadah aspirasi mahasiswa.',
+            ['name' => 'BEM Fakultas Teknik', 'category' => 'BEM', 'faculty' => 'Fakultas Teknik'],
+            ['name' => 'HIMA Teknik Informatika', 'category' => 'HIMA', 'faculty' => 'Fakultas Teknik'],
+            ['name' => 'UKM Paduan Suara', 'category' => 'UKM', 'faculty' => null],
+            ['name' => 'BEM Fakultas Hukum', 'category' => 'BEM', 'faculty' => 'Fakultas Hukum'],
+            ['name' => 'HIMA Teknik Sipil', 'category' => 'HIMA', 'faculty' => 'Fakultas Teknik'],
+            ['name' => 'UKM Pramuka', 'category' => 'UKM', 'faculty' => null],
+            ['name' => 'BEM Fakultas Sains dan Teknologi', 'category' => 'BEM', 'faculty' => 'Fakultas Sains dan Teknologi'],
+            ['name' => 'HIMA Manajemen', 'category' => 'HIMA', 'faculty' => 'Fakultas Ekonomi dan Bisnis'],
+            ['name' => 'BEM Fakultas Kedokteran', 'category' => 'BEM', 'faculty' => 'Fakultas Kedokteran'],
+            ['name' => 'HIMA Akuntansi', 'category' => 'HIMA', 'faculty' => 'Fakultas Ekonomi dan Bisnis'],
+            ['name' => 'UKM Basket', 'category' => 'UKM', 'faculty' => null],
+            ['name' => 'BEM Fakultas Keguruan dan Ilmu Pendidikan', 'category' => 'BEM', 'faculty' => 'Fakultas Keguruan dan Ilmu Pendidikan'],
+            ['name' => 'HIMA Teknik Mesin', 'category' => 'HIMA', 'faculty' => 'Fakultas Teknik'],
+            ['name' => 'UKM Teater', 'category' => 'UKM', 'faculty' => null],
+            ['name' => 'HIMA Ilmu Hukum', 'category' => 'HIMA', 'faculty' => 'Fakultas Hukum'],
+            ['name' => 'UKM Fotografi', 'category' => 'UKM', 'faculty' => null],
+            ['name' => 'BEM Fakultas Ekonomi dan Bisnis', 'category' => 'BEM', 'faculty' => 'Fakultas Ekonomi dan Bisnis'],
+            ['name' => 'HIMA Matematika', 'category' => 'HIMA', 'faculty' => 'Fakultas Sains dan Teknologi'],
+            ['name' => 'UKM Debat Bahasa Inggris', 'category' => 'UKM', 'faculty' => null],
+            ['name' => 'HIMA Biologi', 'category' => 'HIMA', 'faculty' => 'Fakultas Sains dan Teknologi'],
+        ];
+
+        // Division names by category
+        $divisionSets = [
+            'BEM' => ['Bidang Akademik', 'Bidang Keorganisasian', 'Bidang Minat dan Bakat', 'Bidang Sosial dan Politik', 'Bidang Humas dan Komunikasi', 'Bidang Kesejahteraan Mahasiswa'],
+            'HIMA' => ['Bidang Akademik', 'Bidang Keorganisasian', 'Bidang Minat dan Bakat', 'Bidang Kewirausahaan', 'Bidang Hubungan Masyarakat'],
+            'UKM' => ['Bidang Latihan', 'Bidang Event', 'Bidang Perlengkapan', 'Bidang Humas', 'Bidang Dana Usaha'],
+        ];
+
+        // Work program templates by category
+        $programTemplates = [
+            'BEM' => [
+                ['title' => 'Musyawarah Besar Mahasiswa', 'type' => 'general'],
+                ['title' => 'Pelatihan Kepemimpinan', 'type' => 'general'],
+                ['title' => 'Dialog Bersama Dekan', 'type' => 'general'],
+                ['title' => 'Kajian Akademik Bulanan', 'type' => 'division'],
+                ['title' => 'Turnamen Olahraga', 'type' => 'division'],
+                ['title' => 'Bakti Sosial', 'type' => 'division'],
             ],
-            [
-                'name' => 'HIMA Teknik Informatika',
-                'category' => 'HIMA',
-                'faculty' => 'Fakultas Teknik',
-                'description' => 'Himpunan Mahasiswa Teknik Informatika merupakan organisasi kemahasiswaan yang menaungi seluruh mahasiswa program studi Teknik Informatika.',
+            'HIMA' => [
+                ['title' => 'Seminar Nasional', 'type' => 'general'],
+                ['title' => 'Workshop Keahlian', 'type' => 'division'],
+                ['title' => 'Kunjungan Industri', 'type' => 'general'],
+                ['title' => 'Kompetisi Karya Ilmiah', 'type' => 'division'],
+                ['title' => 'Penerimaan Anggota Baru', 'type' => 'general'],
             ],
-            [
-                'name' => 'UKM Paduan Suara',
-                'category' => 'UKM',
-                'faculty' => null,
-                'description' => 'Unit Kegiatan Mahasiswa Paduan Suara Universitas Pattimura yang aktif dalam kegiatan seni dan budaya.',
-            ],
-            [
-                'name' => 'ORMAWA Fakultas Hukum',
-                'category' => 'ORMAWA',
-                'faculty' => 'Fakultas Hukum',
-                'description' => 'Organisasi Mahasiswa Fakultas Hukum yang bergerak dalam bidang pengembangan ilmu hukum dan advokasi mahasiswa.',
-            ],
-            [
-                'name' => 'Komunitas Fotografi',
-                'category' => 'KOMUNITAS',
-                'faculty' => null,
-                'description' => 'Komunitas mahasiswa yang memiliki minat dan bakat dalam bidang fotografi dan videografi.',
+            'UKM' => [
+                ['title' => 'Latihan Rutin Mingguan', 'type' => 'general'],
+                ['title' => 'Pentas Seni Tahunan', 'type' => 'general'],
+                ['title' => 'Festival Seni dan Budaya', 'type' => 'division'],
+                ['title' => 'Pengadaan Alat', 'type' => 'division'],
             ],
         ];
 
+        shuffle($users);
+
+        $createdOrgs = [];
         foreach ($orgs as $index => $orgData) {
             $org = Organization::create([
                 'name' => $orgData['name'],
                 'slug' => Str::slug($orgData['name']),
                 'category' => $orgData['category'],
                 'faculty' => $orgData['faculty'],
-                'description' => $orgData['description'],
+                'description' => "Organisasi {$orgData['name']} Universitas Pattimura.",
                 'email' => [
                     ['email' => strtolower(str_replace(' ', '', $orgData['name'])) . '@unpatti.ac.id', 'description' => 'Email Resmi'],
                 ],
                 'phone' => [
-                    ['phone' => '081234567' . str_pad($index, 3, '0', STR_PAD_LEFT), 'description' => 'WhatsApp Ketua'],
+                    ['phone' => '081234567' . str_pad($index, 3, '0', STR_PAD_LEFT), 'description' => 'WhatsApp'],
                 ],
                 'is_active' => true,
             ]);
 
-            // Create admin for each org
-            OrganizationAdmin::create([
-                'organization_id' => $org->id,
-                'sso_email' => $users[$index * 4]->email,
-                'sso_name' => $users[$index * 4]->name,
-                'is_active' => true,
-                'assigned_at' => now(),
-            ]);
-
-            // Create period
             $period = Period::create([
                 'organization_id' => $org->id,
                 'name' => '2025/2026',
@@ -130,119 +142,92 @@ class DatabaseSeeder extends Seeder
             ]);
 
             // Create divisions
-            $divNames = ['Bidang Akademik', 'Bidang Keorganisasian', 'Bidang Minat dan Bakat'];
+            $divNames = $divisionSets[$orgData['category']];
             $divisions = [];
             foreach ($divNames as $order => $divName) {
                 $divisions[] = Division::create([
                     'organization_id' => $org->id,
                     'period_id' => $period->id,
                     'name' => $divName,
-                    'description' => "Divisi {$divName} bertanggung jawab atas program-program terkait.",
+                    'description' => "Divisi {$divName} - {$org->name}",
                     'order' => $order + 1,
                 ]);
             }
 
-            // Add members with different roles
-            $roles = ['ketua', 'wakil_ketua', 'sekretaris', 'bendahara'];
-            $memberOffset = $index * 4;
-            foreach ($roles as $roleIndex => $role) {
-                $userIndex = $memberOffset + $roleIndex;
-                if (isset($users[$userIndex])) {
-                    Member::create([
-                        'organization_id' => $org->id,
-                        'period_id' => $period->id,
-                        'user_id' => $users[$userIndex]->id,
-                        'nim' => $users[$userIndex]->nim,
-                        'role' => $role,
-                        'division_id' => null,
-                        'status' => 'active',
-                        'join_date' => '2025-01-15',
-                    ]);
+            // Create work programs
+            $programs = $programTemplates[$orgData['category']];
+            foreach ($programs as $progData) {
+                $wp = WorkProgram::create([
+                    'organization_id' => $org->id,
+                    'period_id' => $period->id,
+                    'program_type' => $progData['type'],
+                    'title' => $progData['title'],
+                    'year' => 2025,
+                ]);
+
+                if ($progData['type'] === 'division' && !empty($divisions)) {
+                    $randomDivs = collect($divisions)->random(rand(1, min(2, count($divisions))));
+                    if (!$randomDivs instanceof \Illuminate\Support\Collection) {
+                        $randomDivs = collect([$randomDivs]);
+                    }
+                    $wp->divisions()->attach($randomDivs->pluck('id'));
                 }
             }
 
-            // Add division heads and members
-            foreach ($divisions as $divIndex => $div) {
-                $ketuaBidangIndex = $memberOffset + 4 + $divIndex;
-                // We may run out of unique users, so guard
-                if ($ketuaBidangIndex < count($users) && !Member::where('organization_id', $org->id)->where('user_id', $users[$ketuaBidangIndex]->id)->exists()) {
-                    // Skip if user already a member of another org for this example
-                }
-            }
-
-            // Create a work program
-            $wp = WorkProgram::create([
-                'organization_id' => $org->id,
-                'period_id' => $period->id,
-                'program_type' => 'general',
-                'title' => "Program Kerja {$org->name} Tahun 2025",
-                'year' => 2025,
-            ]);
-
-            PriorityProgram::create([
-                'work_program_id' => $wp->id,
-                'program_name' => 'Peningkatan Kualitas Akademik',
-                'target_description' => 'Meningkatkan prestasi akademik mahasiswa melalui kegiatan tutorial dan bimbingan belajar',
-                'implementation_time' => 'Januari - Juni 2025',
-                'order' => 1,
-            ]);
-
-            PriorityProgram::create([
-                'work_program_id' => $wp->id,
-                'program_name' => 'Pengembangan Soft Skill',
-                'target_description' => 'Mengembangkan kemampuan soft skill mahasiswa melalui workshop dan pelatihan',
-                'implementation_time' => 'Maret - November 2025',
-                'order' => 2,
-            ]);
-
-            ActivityMatrix::create([
-                'work_program_id' => $wp->id,
-                'program_name' => 'Peningkatan Kualitas Akademik',
-                'activity_name' => 'Workshop Penulisan Ilmiah',
-                'achievement_indicator' => 'Terlaksananya workshop dengan peserta minimal 50 mahasiswa',
-                'achievement_target' => '50 peserta',
-                'implementation_time' => 'Maret 2025',
-                'budget' => 2500000,
-                'order' => 1,
-            ]);
-
-            ActivityMatrix::create([
-                'work_program_id' => $wp->id,
-                'program_name' => 'Pengembangan Soft Skill',
-                'activity_name' => 'Pelatihan Leadership',
-                'achievement_indicator' => 'Terlaksananya pelatihan kepemimpinan bagi pengurus',
-                'achievement_target' => '30 peserta',
-                'implementation_time' => 'April 2025',
-                'budget' => 3000000,
-                'order' => 2,
-            ]);
-
-            BudgetDetail::create([
-                'work_program_id' => $wp->id,
-                'activity_description' => 'Sewa tempat dan perlengkapan',
-                'volume' => 2,
-                'unit' => 'Kegiatan',
-                'total_cost' => 3000000,
-                'order' => 1,
-            ]);
-
-            BudgetDetail::create([
-                'work_program_id' => $wp->id,
-                'activity_description' => 'Konsumsi peserta',
-                'volume' => 80,
-                'unit' => 'Orang',
-                'total_cost' => 1600000,
-                'order' => 2,
-            ]);
-
-            BudgetDetail::create([
-                'work_program_id' => $wp->id,
-                'activity_description' => 'Honorarium narasumber',
-                'volume' => 2,
-                'unit' => 'Orang',
-                'total_cost' => 900000,
-                'order' => 3,
-            ]);
+            $createdOrgs[] = ['org' => $org, 'period' => $period, 'divisions' => $divisions];
+            $this->command->info("'{$org->name}': " . count($divisions) . ' divisi, ' . count($programs) . ' proker.');
         }
+
+        // Org admins
+        $roles = ['ketua', 'wakil_ketua', 'sekretaris', 'bendahara', 'anggota'];
+        foreach ($createdOrgs as $orgIndex => $orgInfo) {
+            if (isset($users[$orgIndex])) {
+                OrganizationAdmin::create([
+                    'organization_id' => $orgInfo['org']->id,
+                    'sso_email' => $users[$orgIndex]->email,
+                    'sso_name' => $users[$orgIndex]->name,
+                    'is_active' => true,
+                    'assigned_at' => now(),
+                ]);
+            }
+        }
+
+        // Assign every student to random orgs
+        foreach ($users as $user) {
+            $orgCount = rand(1, min(3, count($createdOrgs)));
+            $selectedOrgs = collect($createdOrgs)->random($orgCount);
+
+            if (!$selectedOrgs instanceof \Illuminate\Support\Collection) {
+                $selectedOrgs = collect([$selectedOrgs]);
+            }
+
+            foreach ($selectedOrgs as $orgInfo) {
+                $org = $orgInfo['org'];
+                $period = $orgInfo['period'];
+                $divisions = $orgInfo['divisions'];
+
+                if (Member::where('organization_id', $org->id)->where('user_id', $user->id)->exists()) {
+                    continue;
+                }
+
+                $existingMemberCount = Member::where('organization_id', $org->id)->count();
+                $role = $existingMemberCount < 4 ? $roles[$existingMemberCount] : 'anggota';
+                $divisionId = $role === 'anggota' ? $divisions[array_rand($divisions)]->id : null;
+
+                Member::create([
+                    'organization_id' => $org->id,
+                    'period_id' => $period->id,
+                    'user_id' => $user->id,
+                    'nim' => $user->nim,
+                    'role' => $role,
+                    'division_id' => $divisionId,
+                    'status' => 'active',
+                    'join_date' => '2025-01-15',
+                ]);
+            }
+        }
+
+        $this->command->info('=== SELESAI ===');
+        $this->command->info(Organization::count() . ' organisasi, ' . Member::count() . ' anggota, ' . Division::count() . ' divisi, ' . WorkProgram::count() . ' program kerja.');
     }
 }

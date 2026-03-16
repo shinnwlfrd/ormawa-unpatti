@@ -4,103 +4,64 @@
 
 @section('content')
 <!-- Search & Filters -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6">
     <form method="GET" action="{{ route('superadmin.students.index') }}">
         <!-- Search Bar -->
-        <div class="relative mb-4">
+        <div class="relative mb-3">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
-            <input
-                type="text"
-                name="search"
-                value="{{ $search }}"
-                placeholder="Cari berdasarkan NIM atau nama mahasiswa..."
-                class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
+            <input type="text" name="search" value="{{ $search }}" placeholder="Cari berdasarkan NIM atau nama mahasiswa..."
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
 
         <!-- Filter Row -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-            <!-- Angkatan -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Angkatan</label>
-                <select name="angkatan" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Angkatan</label>
+                <select name="angkatan" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="">Semua Angkatan</option>
                     @foreach($angkatanOptions as $year)
                         <option value="{{ $year }}" {{ ($filters['angkatan'] ?? '') == $year ? 'selected' : '' }}>{{ $year }}</option>
                     @endforeach
                 </select>
             </div>
-
-            <!-- Prodi -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Program Studi</label>
-                <input
-                    type="text"
-                    name="prodi"
-                    value="{{ $filters['prodi'] ?? '' }}"
-                    placeholder="Cari prodi..."
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Program Studi</label>
+                <select name="prodi" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Semua Program Studi</option>
+                    @foreach($prodiOptions as $fakultas => $prodiList)
+                        <optgroup label="{{ $fakultas }}">
+                            @foreach($prodiList as $prodi)
+                                <option value="{{ $prodi }}" {{ ($filters['prodi'] ?? '') == $prodi ? 'selected' : '' }}>{{ $prodi }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
             </div>
-
-            <!-- Fakultas -->
-            <div>
-                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Fakultas</label>
-                <input
-                    type="text"
-                    name="fakultas"
-                    value="{{ $filters['fakultas'] ?? '' }}"
-                    placeholder="Cari fakultas..."
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Fakultas</label>
+                <select name="fakultas" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Semua Fakultas</option>
+                    @foreach($fakultasOptions as $fak)
+                        <option value="{{ $fak }}" {{ ($filters['fakultas'] ?? '') == $fak ? 'selected' : '' }}>{{ $fak }}</option>
+                    @endforeach
+                </select>
             </div>
-
-            <!-- Buttons -->
-            <div class="flex items-end gap-2">
-                <button type="submit" class="flex-1 inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shadow-sm">
+            <div class="flex gap-2">
+                <button type="submit" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shadow-sm">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    Filter
+                    Cari
                 </button>
                 @if(!empty($search) || !empty($filters['angkatan']) || !empty($filters['prodi']) || !empty($filters['fakultas']))
-                    <a href="{{ route('superadmin.students.index') }}" class="inline-flex items-center justify-center px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition">
-                        Reset
-                    </a>
+                    <a href="{{ route('superadmin.students.index') }}" class="inline-flex items-center px-3 py-2 bg-gray-100 text-gray-600 text-sm rounded-lg hover:bg-gray-200 transition">Reset</a>
                 @endif
             </div>
         </div>
-
-        <!-- Active Filters -->
-        @if(!empty($search) || !empty($filters['angkatan']) || !empty($filters['prodi']) || !empty($filters['fakultas']))
-        <div class="flex flex-wrap gap-2 pt-3 border-t border-gray-100">
-            <span class="text-xs text-gray-500 py-1">Filter aktif:</span>
-            @if(!empty($search))
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                    🔍 "{{ $search }}"
-                </span>
-            @endif
-            @if(!empty($filters['angkatan']))
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                    📅 Angkatan {{ $filters['angkatan'] }}
-                </span>
-            @endif
-            @if(!empty($filters['prodi']))
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
-                    🎓 {{ $filters['prodi'] }}
-                </span>
-            @endif
-            @if(!empty($filters['fakultas']))
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
-                    🏛️ {{ $filters['fakultas'] }}
-                </span>
-            @endif
-        </div>
-        @endif
     </form>
 </div>
 
@@ -128,8 +89,8 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($students as $index => $student)
-                <tr class="hover:bg-gray-50 transition-colors {{ $student['id'] ? 'cursor-pointer' : '' }}"
-                    @if($student['id']) onclick="window.location='{{ route('superadmin.students.show', $student['id']) }}'" @endif>
+                <tr class="hover:bg-gray-50 transition-colors {{ ($student['id'] ?? null) ? 'cursor-pointer' : '' }}"
+                    @if($student['id'] ?? null) onclick="window.location='{{ route('superadmin.students.show', $student['id']) }}'" @endif>
                     <td class="px-6 py-4 text-sm text-gray-500">
                         {{ ($currentPage - 1) * ($meta['per_page'] ?? 15) + $index + 1 }}
                     </td>
@@ -138,7 +99,7 @@
                             {{ $student['nim'] ?? '-' }}
                         </span>
                     </td>
-                    <td class="px-6 py-4 font-medium text-gray-900">{{ $student['name'] ?? '-' }}</td>
+                    <td class="px-6 py-4 font-medium text-gray-900">{{ $student['name'] ?? $student['nama_mahasiswa'] ?? '-' }}</td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ $student['angkatan'] ?? '-' }}</td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ $student['prodi'] ?? '-' }}</td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ $student['fakultas'] ?? '-' }}</td>

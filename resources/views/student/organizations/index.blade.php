@@ -1,29 +1,8 @@
 @extends('layouts.app')
-@section('page-title', 'Organisasi Mahasiswa')
-@section('page-subtitle', 'Jelajahi organisasi mahasiswa di Universitas Pattimura')
+@section('page-title', 'Organisasi Saya')
+@section('page-subtitle', 'Organisasi yang Anda ikuti')
 
 @section('content')
-<!-- Search & Filter -->
-<div class="mb-6 flex flex-col sm:flex-row gap-3">
-    <form method="GET" class="flex-1 flex flex-wrap gap-3">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari organisasi..."
-            class="w-full sm:flex-1 sm:min-w-[200px] px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-        <select name="category" onchange="this.form.submit()" class="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            <option value="">Semua Kategori</option>
-            @foreach($categories as $cat)
-            <option value="{{ $cat }}" {{ request('category') == $cat ? 'selected' : '' }}>{{ $cat }}</option>
-            @endforeach
-        </select>
-        <select name="faculty" onchange="this.form.submit()" class="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            <option value="">Semua Fakultas</option>
-            @foreach($faculties as $fac)
-            <option value="{{ $fac }}" {{ request('faculty') == $fac ? 'selected' : '' }}>{{ $fac }}</option>
-            @endforeach
-        </select>
-        <button class="w-full sm:w-auto px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200">Cari</button>
-    </form>
-</div>
-
 <!-- Organizations Grid -->
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
     @forelse($organizations as $org)
@@ -63,12 +42,8 @@
         <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
         </svg>
-        <p class="text-gray-500">Tidak ada organisasi ditemukan.</p>
+        <p class="text-gray-500">Anda belum tergabung dalam organisasi manapun.</p>
     </div>
     @endforelse
 </div>
-
-@if($organizations->hasPages())
-<div class="mt-6">{{ $organizations->links() }}</div>
-@endif
 @endsection

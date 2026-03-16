@@ -250,12 +250,15 @@ class SiakadService
                         ->toArray();
                 }
 
+                $pagination = $data['meta']['pagination'] ?? [];
+
                 return [
                     'data' => $students,
-                    'meta' => $data['meta'] ?? [
-                        'current_page' => $page,
-                        'per_page' => $pageSize,
-                        'total' => count($students),
+                    'meta' => [
+                        'current_page' => $pagination['current_page'] ?? $page,
+                        'per_page' => $pagination['per_page'] ?? $pageSize,
+                        'total' => $pagination['total'] ?? count($students),
+                        'last_page' => $pagination['last_page'] ?? 1,
                     ],
                 ];
             }

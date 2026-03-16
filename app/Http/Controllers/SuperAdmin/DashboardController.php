@@ -7,13 +7,17 @@ use App\Models\Division;
 use App\Models\Member;
 use App\Models\Organization;
 use App\Models\Period;
-use App\Models\User;
 use App\Models\WorkProgram;
+use App\Services\SiakadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    public function __construct(protected SiakadService $siakadService)
+    {
+    }
+
     public function dashboard(Request $request)
     {
         // Get unique period names for filter
@@ -26,7 +30,10 @@ class DashboardController extends Controller
 
         // Basic Stats
         $totalOrganizations = Organization::active()->count();
-        $totalStudents = User::count();
+
+        // Mahasiswa count from SIAKAD API
+        $siakadResult = $this->siakadService->listStudents(1, 1);
+        $totalStudents = $siakadResult['meta']['total'] ?? 0;
 
         // Period-sensitive Stats
         $membersQuery = Member::active();
