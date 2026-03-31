@@ -1,52 +1,48 @@
-var staticCacheName = "pwa-v" + new Date().getTime();
-var filesToCache = [
-    '/',
-    '/css/app.css',
-    '/js/app.js',
-    '/images/icons/icon-72x72.png',
-    '/images/icons/icon-96x96.png',
-    '/images/icons/icon-128x128.png',
-    '/images/icons/icon-144x144.png',
-    '/images/icons/icon-152x152.png',
+const CACHE_NAME = 'orgamawa-v1';
+const STATIC_ASSETS = [
+    '/manifest.json',
     '/images/icons/icon-192x192.png',
-    '/images/icons/icon-384x384.png',
-    '/images/icons/icon-512x512.png',
+    '/images/icons/icon-512x512.png'
 ];
 
-// Cache on install
-self.addEventListener("install", event => {
-    this.skipWaiting();
+self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(staticCacheName)
-            .then(cache => {
-                return cache.addAll(filesToCache);
-            })
-    )
-});
-
-// Clear old caches on activate
-self.addEventListener('activate', event => {
-    event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames
-                    .filter(cacheName => (cacheName.startsWith("pwa-")))
-                    .filter(cacheName => (cacheName !== staticCacheName))
-                    .map(cacheName => caches.delete(cacheName))
-            );
+        caches.open(CACHE_NAME).then(cache => {
+            return cache.addAll(STATIC_ASSETS);
         })
     );
 });
 
-// Serve from Cache
-self.addEventListener("fetch", event => {
-    event.respondWith(
-        caches.match(event.request)
-            .then(response => {
-                return response || fetch(event.request);
+self.addEventListener('fetch', event => {
+    // Only handle GET requests
+    if (event.request.method !== 'GET') return;
+
+    // Static Asset Strategy: Stale-While-Revalidate
+    if (event.request.url.match(/\.(css|js|png|jpg|jpeg|gif|svg|woff2?|ttf|eot|webp)$/i)) {
+        event.respondWith(
+            caches.match(event.request).then(cachedResponse => {
+                const fetchPromise = fetch(event.request).then(networkResponse => {
+                    caches.open(CACHE_NAME).then(cache => {
+                        cache.put(event.request, networkResponse.clone());
+                    });
+                    return networkResponse;
+                }).catch(() => {
+                    return cachedResponse;
+                });
+                
+                return cachedResponse || fetchPromise;
             })
-            .catch(() => {
-                return caches.match('offline');
+        );
+        return;
+    }
+
+    // Network First Strategy for HTML / API navigation
+    if (event.request.mode === 'navigate' || event.request.headers.get('accept').includes('text/html')) {
+        event.respondWith(
+            fetch(event.request).catch(error => {
+                // Return generic offline page or cached index if available, since it's a dynamic app
+                return caches.match('/');
             })
-    )
+        );
+    }
 });

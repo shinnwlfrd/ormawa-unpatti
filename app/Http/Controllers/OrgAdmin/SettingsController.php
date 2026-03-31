@@ -20,6 +20,7 @@ class SettingsController extends Controller
     public function edit()
     {
         $organization = Organization::findOrFail(session('admin_organization_id'));
+
         return view('admin.settings.edit', compact('organization'));
     }
 
@@ -28,15 +29,15 @@ class SettingsController extends Controller
         $organization = Organization::findOrFail(session('admin_organization_id'));
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:organizations,name,' . $organization->id,
+            'name' => 'required|string|max:255|unique:organizations,name,'.$organization->id,
             'description' => 'nullable|string',
             'logo' => 'nullable|image|max:5120',
-            'emails' => 'nullable|array',
-            'emails.*.email' => 'nullable|email',
-            'emails.*.description' => 'nullable|string|max:255',
-            'phones' => 'nullable|array',
-            'phones.*.phone' => 'nullable|string|max:20',
-            'phones.*.description' => 'nullable|string|max:255',
+            'email' => 'nullable|array',
+            'email.*.email' => 'nullable|email',
+            'email.*.description' => 'nullable|string|max:255',
+            'phone' => 'nullable|array',
+            'phone.*.phone' => 'nullable|string|max:20',
+            'phone.*.description' => 'nullable|string|max:255',
         ], [
             'name.required' => 'Nama organisasi harus diisi.',
             'name.unique' => 'Nama organisasi sudah digunakan.',
@@ -50,8 +51,8 @@ class SettingsController extends Controller
         }
 
         // Filter out empty entries
-        $emails = collect($validated['emails'] ?? [])->filter(fn($e) => !empty($e['email']))->values()->all();
-        $phones = collect($validated['phones'] ?? [])->filter(fn($p) => !empty($p['phone']))->values()->all();
+        $emails = collect($validated['email'] ?? [])->filter(fn ($e) => ! empty($e['email']))->values()->all();
+        $phones = collect($validated['phone'] ?? [])->filter(fn ($p) => ! empty($p['phone']))->values()->all();
 
         $organization->update([
             'name' => $validated['name'],

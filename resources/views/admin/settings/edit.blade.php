@@ -9,7 +9,23 @@
             <!-- Current Logo -->
             <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
                 @if($organization->logo_url)
-                <img src="{{ $organization->logo_url }}" class="w-20 h-20 rounded-2xl object-cover">
+                <img src="{{ $organization->logo_url }}" alt="{{ $organization->name }}"
+                    class="w-20 h-20 rounded-2xl object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                    onclick="document.getElementById('settingsLogoModal').classList.remove('hidden')">
+                <!-- Settings Logo Lightbox -->
+                <div id="settingsLogoModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+                    onclick="if(event.target===this) this.classList.add('hidden')">
+                    <div class="relative max-w-[250px] w-full mx-4 animate-[fadeIn_0.2s_ease-out]">
+                        <img src="{{ $organization->logo_url }}" alt="{{ $organization->name }}"
+                            class="w-full rounded-2xl shadow-2xl border border-white/20 bg-white">
+                        <button onclick="document.getElementById('settingsLogoModal').classList.add('hidden')"
+                            class="absolute -top-3 -right-3 w-8 h-8 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-500 hover:text-gray-800 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
                 @else
                 <div class="w-20 h-20 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl font-bold">{{ $organization->initials }}</div>
                 @endif

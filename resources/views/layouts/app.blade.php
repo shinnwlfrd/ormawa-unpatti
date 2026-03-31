@@ -12,6 +12,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <!-- PWA / Mobile Meta -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192x192.png') }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
@@ -41,6 +48,22 @@
             background: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(10px);
         }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 0.75rem;
+            padding-right: 2.5rem !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
     </style>
 
     @stack('styles')
@@ -62,14 +85,25 @@
 
             <!-- Logo -->
             <div class="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
-                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
+                @if(session('user_role') === 'org_admin' && session('admin_organization_id'))
+                    @php $sidebarOrg = $sidebarOrg ?? \App\Models\Organization::find(session('admin_organization_id')); @endphp
+                    @if($sidebarOrg?->logo_url)
+                    <img src="{{ $sidebarOrg->logo_url }}" alt="{{ $sidebarOrg->name }}"
+                        class="w-10 h-10 rounded-xl object-cover border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                        onclick="document.getElementById('logoModal').classList.remove('hidden')">
+                    @php $sidebarLogoUrl = $sidebarOrg->logo_url; $sidebarLogoName = $sidebarOrg->name; @endphp
+                    @else
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center text-white text-sm font-bold">
+                        {{ $sidebarOrg->initials ?? 'O' }}
+                    </div>
+                    @endif
+                @else
+                <div class="w-10 h-10">
+                    <img src="{{ asset('storage/logo/logo_unpatti.png') }}" alt="Universitas Pattimura" class="w-full h-full object-contain drop-shadow-sm">
                 </div>
+                @endif
                 <div>
                     @if(session('user_role') === 'org_admin' && session('admin_organization_id'))
-                    @php $sidebarOrg = \App\Models\Organization::find(session('admin_organization_id')); @endphp
                     <h1 class="text-sm font-bold text-gray-900 leading-tight">{{ $sidebarOrg->name ?? 'Organisasi' }}</h1>
                     <p class="text-xs text-gray-500">Universitas Pattimura</p>
                     @else
@@ -164,8 +198,10 @@
             <!-- User Info -->
             <div class="border-t border-gray-100 px-4 py-4">
                 <div class="flex items-center gap-3 px-2">
-                    <div class="w-9 h-9 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                        {{ strtoupper(substr(session('user_name', 'U'), 0, 2)) }}
+                    <div class="w-9 h-9 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
                     </div>
                     <div class="flex-1 min-w-0">
                         <p class="text-sm font-medium text-gray-900 truncate">{{ session('user_name', 'User') }}</p>
@@ -244,8 +280,40 @@
         </div>
     </div>
 
+    <!-- Logo Lightbox Modal (outside sidebar transform context) -->
+    @if(isset($sidebarLogoUrl))
+    <div id="logoModal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+        onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="relative max-w-[250px] w-full mx-4 animate-[fadeIn_0.2s_ease-out]">
+            <img src="{{ $sidebarLogoUrl }}" alt="{{ $sidebarLogoName }}"
+                class="w-full rounded-2xl shadow-2xl bg-white p-4">
+            <button onclick="document.getElementById('logoModal').classList.add('hidden')"
+                class="absolute -top-3 -right-3 w-8 h-8 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-500 hover:text-gray-800 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    @endif
+
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
     @stack('scripts')
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('SW registered with scope:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.error('SW registration failed:', error);
+                    });
+            });
+        }
+    </script>
 </body>
 
 </html>
