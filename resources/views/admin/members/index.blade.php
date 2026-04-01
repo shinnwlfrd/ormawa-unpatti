@@ -23,22 +23,31 @@
 
 @section('content')
 {{-- Period selector --}}
-<div class="mb-4 flex flex-wrap gap-3 items-center">
-    <form method="GET" class="flex flex-wrap gap-3 items-center">
-        <select name="period_id" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            @foreach($periods as $period)
-            <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
-            @endforeach
-        </select>
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama / NIM..."
-            class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 w-full sm:w-64">
-        <select name="role" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            <option value="">Semua Jabatan</option>
-            @foreach(\App\Models\Member::ROLE_LABELS as $key => $label)
-            <option value="{{ $key }}" {{ request('role') == $key ? 'selected' : '' }}>{{ $label }}</option>
-            @endforeach
-        </select>
-        <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200">Cari</button>
+<div class="mb-4">
+    <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 items-end">
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Periode</label>
+            <select name="period_id" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                @foreach($periods as $period)
+                <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Cari</label>
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama / NIM..."
+                class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Jabatan</label>
+            <select name="role" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                <option value="">Semua Jabatan</option>
+                @foreach(\App\Models\Member::ROLE_LABELS as $key => $label)
+                <option value="{{ $key }}" {{ request('role') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button class="w-full sm:w-auto px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200">Cari</button>
     </form>
 </div>
 

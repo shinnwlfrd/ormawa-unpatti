@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Search & Filters -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6">
+<div class="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 mb-4 sm:mb-6">
     <form method="GET" action="{{ route('superadmin.students.index') }}">
         <!-- Search Bar -->
         <div class="relative mb-3">
@@ -13,13 +13,13 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
-            <input type="text" name="search" value="{{ $search }}" placeholder="Cari berdasarkan NIM atau nama mahasiswa..."
+            <input type="text" name="search" value="{{ $search }}" placeholder="Cari berdasarkan NIM atau nama..."
                 class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
 
         <!-- Filter Row -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-            <div class="flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+            <div>
                 <label class="block text-xs font-medium text-gray-500 mb-1">Angkatan</label>
                 <select name="angkatan" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="">Semua Angkatan</option>
@@ -28,10 +28,10 @@
                     @endforeach
                 </select>
             </div>
-            <div class="flex-1">
+            <div>
                 <label class="block text-xs font-medium text-gray-500 mb-1">Program Studi</label>
                 <select name="prodi" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <option value="">Semua Program Studi</option>
+                    <option value="">Semua Prodi</option>
                     @foreach($prodiOptions as $fakultas => $prodiList)
                         <optgroup label="{{ $fakultas }}">
                             @foreach($prodiList as $prodi)
@@ -41,7 +41,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="flex-1">
+            <div>
                 <label class="block text-xs font-medium text-gray-500 mb-1">Fakultas</label>
                 <select name="fakultas" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="">Semua Fakultas</option>
@@ -50,8 +50,8 @@
                     @endforeach
                 </select>
             </div>
-            <div class="flex gap-2">
-                <button type="submit" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shadow-sm">
+            <div class="flex items-end gap-2">
+                <button type="submit" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shadow-sm">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
@@ -114,7 +114,7 @@
                             Tidak ada mahasiswa yang cocok dengan filter yang dipilih.
                         @else
                             <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m6 5.197V20" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                             </svg>
                             Tidak ada data mahasiswa.
                         @endif

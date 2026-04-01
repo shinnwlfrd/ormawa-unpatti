@@ -97,7 +97,7 @@ class Organization extends Model
         if ($this->logo) {
             return asset('storage/' . $this->logo);
         }
-        return null;
+        return asset('images/default-logo.png');
     }
 
     public function getInitialsAttribute(): string

@@ -13,10 +13,10 @@
 
 @section('content')
 <!-- Period Filter -->
-<div class="mb-6">
-    <form method="GET" class="flex items-center gap-3">
+<div class="mb-4 sm:mb-6">
+    <form method="GET" class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <label class="text-sm font-medium text-gray-700">Filter Periode:</label>
-        <select name="period_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        <select name="period_id" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             @foreach($periods as $period)
             <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
             @endforeach
@@ -24,10 +24,10 @@
     </form>
 </div>
 
-<div class="grid lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 space-y-6">
+<div class="grid lg:grid-cols-3 gap-4 sm:gap-6">
+    <div class="lg:col-span-2 space-y-4 sm:space-y-6">
         <!-- Info Card -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div class="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
             <div class="flex items-start gap-4 mb-4">
                 @if($organization->logo_url)
                 <img src="{{ $organization->logo_url }}" class="w-20 h-20 rounded-2xl object-cover">
@@ -43,17 +43,17 @@
             <p class="text-sm text-gray-600 leading-relaxed">{{ $organization->description }}</p>
             @endif
             
-            <div class="grid grid-cols-3 gap-4 mt-6 border-t border-gray-100 pt-6">
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 mt-4 sm:mt-6 border-t border-gray-100 pt-4 sm:pt-6">
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-gray-900">{{ $stats['members'] }}</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $stats['members'] }}</p>
                     <p class="text-xs text-gray-500">Anggota</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-gray-900">{{ $stats['divisions'] }}</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $stats['divisions'] }}</p>
                     <p class="text-xs text-gray-500">Divisi</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-gray-900">{{ $stats['programs'] }}</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $stats['programs'] }}</p>
                     <p class="text-xs text-gray-500">Program</p>
                 </div>
             </div>

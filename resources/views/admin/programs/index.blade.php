@@ -13,30 +13,39 @@
 
 @section('content')
 {{-- Filters --}}
-<div class="mb-4 flex flex-wrap gap-3 items-center">
-    <form method="GET" class="flex flex-wrap gap-3 items-center">
+<div class="mb-4">
+    <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 items-end">
         {{-- Period selector --}}
-        <select name="period_id" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            @foreach($periods as $period)
-            <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
-            @endforeach
-        </select>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Periode</label>
+            <select name="period_id" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                @foreach($periods as $period)
+                <option value="{{ $period->id }}" {{ $periodId == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
+                @endforeach
+            </select>
+        </div>
 
         {{-- Program type filter --}}
-        <select name="filter_type" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            <option value="all" {{ $filterType == 'all' ? 'selected' : '' }}>Semua Program</option>
-            <option value="general" {{ $filterType == 'general' ? 'selected' : '' }}>Program Umum</option>
-            <option value="division" {{ $filterType == 'division' ? 'selected' : '' }}>Program Divisi</option>
-        </select>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Tipe Program</label>
+            <select name="filter_type" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                <option value="all" {{ $filterType == 'all' ? 'selected' : '' }}>Semua Program</option>
+                <option value="general" {{ $filterType == 'general' ? 'selected' : '' }}>Program Umum</option>
+                <option value="division" {{ $filterType == 'division' ? 'selected' : '' }}>Program Divisi</option>
+            </select>
+        </div>
 
         {{-- Division filter (shown when filter_type is division) --}}
         @if($filterType === 'division' && $divisions->isNotEmpty())
-        <select name="division_id" onchange="this.form.submit()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-            <option value="">Pilih Divisi</option>
-            @foreach($divisions as $division)
-            <option value="{{ $division->id }}" {{ ($filterDivisionId ?? '') == $division->id ? 'selected' : '' }}>{{ $division->name }}</option>
-            @endforeach
-        </select>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Divisi</label>
+            <select name="division_id" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                <option value="">Pilih Divisi</option>
+                @foreach($divisions as $division)
+                <option value="{{ $division->id }}" {{ ($filterDivisionId ?? '') == $division->id ? 'selected' : '' }}>{{ $division->name }}</option>
+                @endforeach
+            </select>
+        </div>
         @endif
     </form>
 </div>

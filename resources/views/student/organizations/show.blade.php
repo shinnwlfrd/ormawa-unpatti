@@ -16,9 +16,9 @@
         </div>
 
         <!-- Period Filter -->
-        <form method="GET" class="flex items-center gap-2">
+        <form method="GET" class="flex flex-col sm:flex-row sm:items-center gap-2">
             <label class="text-sm font-medium text-gray-700">Periode:</label>
-            <select name="period_id" onchange="this.form.submit()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+            <select name="period_id" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                 @foreach($periods as $period)
                 <option value="{{ $period->id }}" {{ $selectedPeriod && $selectedPeriod->id == $period->id ? 'selected' : '' }}>{{ $period->name }}</option>
                 @endforeach
@@ -28,7 +28,7 @@
 
     <!-- Info Tab -->
     <div x-show="tab === 'info'" x-transition>
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div class="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
             <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 mb-6 text-center sm:text-left">
                 @if($organization->logo_url)
                 <img src="{{ $organization->logo_url }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow flex-shrink-0">

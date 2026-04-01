@@ -12,17 +12,17 @@
     </a>
 </div>
 
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50">
+<div class="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 bg-gray-50">
         <h2 class="text-lg font-semibold text-gray-900">Informasi Mahasiswa</h2>
     </div>
 
-    <div class="p-6">
-        <div class="flex items-start gap-6 mb-8">
+    <div class="p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 mb-6 sm:mb-8 text-center sm:text-left">
             @if(!empty($student['foto_url']))
-                <img src="{{ $student['foto_url'] }}" alt="{{ $student['name'] }}" class="w-24 h-24 rounded-2xl object-cover border border-gray-200">
+                <img src="{{ $student['foto_url'] }}" alt="{{ $student['name'] }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-gray-200">
             @else
-                <div class="w-24 h-24 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl font-bold">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl font-bold flex-shrink-0">
                     {{ strtoupper(substr($student['name'] ?? 'M', 0, 2)) }}
                 </div>
             @endif
@@ -77,20 +77,20 @@
 
 {{-- Organisasi yang diikuti --}}
 @if($memberships->isNotEmpty())
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-6">
-    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50">
+<div class="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-4 sm:mt-6">
+    <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 bg-gray-50">
         <h2 class="text-lg font-semibold text-gray-900">Organisasi yang Diikuti</h2>
         <p class="text-sm text-gray-500 mt-0.5">{{ $memberships->count() }} organisasi</p>
     </div>
 
     <div class="divide-y divide-gray-100">
         @foreach($memberships as $membership)
-        <div class="px-6 py-4 hover:bg-gray-50 transition-colors cursor-pointer"
+        <div class="px-4 sm:px-6 py-3 sm:py-4 hover:bg-gray-50 transition-colors cursor-pointer"
              onclick="window.location='{{ route('superadmin.organizations.show', $membership->organization_id) }}'">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 sm:gap-4">
                     @if($membership->organization->logo_url)
-                        <img src="{{ $membership->organization->logo_url }}" alt="{{ $membership->organization->name }}" class="w-12 h-12 rounded-xl object-cover">
+                        <img src="{{ $membership->organization->logo_url }}" alt="{{ $membership->organization->name }}" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover flex-shrink-0">
                     @else
                         <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-white text-sm font-bold">
                             {{ $membership->organization->initials }}
