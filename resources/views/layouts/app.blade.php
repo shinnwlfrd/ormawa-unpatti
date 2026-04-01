@@ -22,6 +22,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
+        html, body {
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
         }
@@ -59,6 +64,7 @@
             background-size: 0.75rem;
             padding-right: 2.5rem !important;
             max-width: 100%;
+            box-sizing: border-box;
         }
 
         /* Mobile responsive tweaks */
@@ -70,6 +76,11 @@
             }
             .pagination-wrap {
                 flex-wrap: wrap;
+            }
+            select option {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }
         }
 
@@ -83,7 +94,7 @@
 </head>
 
 <body class="h-full bg-gray-50" x-data="{ sidebarOpen: false }">
-    <div class="min-h-full flex">
+    <div class="min-h-full flex overflow-x-hidden">
         <!-- Mobile Sidebar Overlay -->
         <div x-show="sidebarOpen" x-transition:enter="transition-opacity ease-linear duration-300"
             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
@@ -234,7 +245,7 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1 flex flex-col min-w-0">
+        <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
             <header class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center gap-3 sm:gap-4">
                 <button @click="sidebarOpen = true" class="lg:hidden text-gray-500 hover:text-gray-700 flex-shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
