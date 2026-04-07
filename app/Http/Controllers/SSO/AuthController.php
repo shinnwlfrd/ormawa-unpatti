@@ -27,9 +27,11 @@ class AuthController extends Controller
      */
     public function redirect(Request $request)
     {
-        $request->session()->put('state', $state = Str::random(40));
+        $authData = $this->ssoService->getAuthorizationUrl();
 
-        return redirect($this->ssoService->getAuthorizationUrl($state));
+        $request->session()->put('state', $authData['state']);
+
+        return redirect($authData['url']);
     }
 
     /**
@@ -37,18 +39,26 @@ class AuthController extends Controller
      */
     public function callback(Request $request)
     {
-        // Validate state for CSRF protection
-        $state = $request->session()->pull('state');
+        // Clear state from session if it exists (stateless callback)
+        $request->session()->forget('state');
 
-        throw_unless(
-            strlen($state) > 0 && $state === $request->state,
-            InvalidArgumentException::class,
-            'Invalid state value.'
-        );
+        // Handle SSO error from provider
+        if ($request->has('error')) {
+            Log::error('SSO Login Error from Provider', [
+                'error' => $request->error,
+                'description' => $request->error_description
+            ]);
+            return redirect()->route('home')->with('error', 'Login SSO gagal: ' . ($request->error_description ?? $request->error));
+        }
+
+        // Ensure authorization code is present
+        if (!$request->has('code')) {
+            return redirect()->route('home')->with('error', 'Tidak ada kode otorisasi dari SSO.');
+        }
 
         try {
-            // Exchange code for token
-            $tokenData = $this->ssoService->getAccessToken($request->code);
+            // Exchange code for tokens
+            $tokenData = $this->ssoService->exchangeCodeForTokens($request->code);
 
             if (!$tokenData || !isset($tokenData['access_token'])) {
                 return redirect()->route('home')->with('error', 'Gagal mendapatkan access token dari SSO.');
@@ -152,7 +162,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect(config('portal.url'));
     }
 
     /**

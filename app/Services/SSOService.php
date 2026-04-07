@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class SSOService
 {
@@ -11,86 +12,128 @@ class SSOService
     protected string $clientId;
     protected string $clientSecret;
     protected string $redirectUri;
+    protected array $scopes;
 
     public function __construct()
     {
-        $this->baseUrl = config('sso.base_url');
-        $this->clientId = config('sso.client_id');
-        $this->clientSecret = config('sso.client_secret');
-        $this->redirectUri = config('sso.redirect_uri');
+        $this->baseUrl = config('sso.siakad.base_url');
+        $this->clientId = config('sso.siakad.client_id');
+        $this->clientSecret = config('sso.siakad.client_secret');
+        $this->redirectUri = config('sso.siakad.redirect_uri');
+        $this->scopes = explode(',', config('sso.siakad.scopes', 'openid,profile,email'));
     }
 
     /**
-     * Build authorization URL for SSO redirect.
+     * Generate authorization URL (removed prompt=login for seamless SSO)
      */
-    public function getAuthorizationUrl(string $state): string
+    public function getAuthorizationUrl(): array
     {
+        $state = Str::random(40);
+
         $params = http_build_query([
             'client_id' => $this->clientId,
             'redirect_uri' => $this->redirectUri,
             'response_type' => 'code',
-            'scope' => '',
+            'scope' => implode(' ', $this->scopes),
             'state' => $state,
-            'prompt' => 'login',
+            // 'prompt' => 'login', // REMOVED for seamless SSO
         ]);
 
-        return $this->baseUrl . config('sso.endpoints.authorize') . '?' . $params;
+        $url = $this->baseUrl . config('sso.siakad.authorize_endpoint') . '?' . $params;
+
+        return [
+            'url' => $url,
+            'state' => $state,
+        ];
     }
 
     /**
-     * Exchange authorization code for access token.
+     * Exchange authorization code for tokens
      */
-    public function getAccessToken(string $code): ?array
+    public function exchangeCodeForTokens(string $code): ?array
     {
         try {
-            $response = Http::asForm()->post($this->baseUrl . config('sso.endpoints.token'), [
-                'grant_type' => 'authorization_code',
-                'client_id' => $this->clientId,
-                'client_secret' => $this->clientSecret,
-                'redirect_uri' => $this->redirectUri,
-                'code' => $code,
-            ]);
+            $response = Http::asForm()->post(
+                $this->baseUrl . config('sso.siakad.token_endpoint'),
+                [
+                    'grant_type' => 'authorization_code',
+                    'client_id' => $this->clientId,
+                    'client_secret' => $this->clientSecret,
+                    'redirect_uri' => $this->redirectUri,
+                    'code' => $code,
+                ]
+            );
 
-            if ($response->successful()) {
-                return $response->json();
+            if ($response->failed()) {
+                Log::error('SSO token exchange failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+                return null;
             }
 
-            Log::error('SSO Token Exchange Failed', ['response' => $response->body()]);
-            return null;
+            return $response->json();
         } catch (\Exception $e) {
-            Log::error('SSO Token Error', ['error' => $e->getMessage()]);
+            Log::error('SSO token exchange exception', ['error' => $e->getMessage()]);
             return null;
         }
     }
 
     /**
-     * Get user info from SSO using access token.
-     * Hits /api/me/roles with client_id parameter.
+     * Get user info from SSO using access token
      */
     public function getUserInfo(string $accessToken): ?array
     {
         try {
-            $response = Http::withHeaders([
-                'Accept' => 'application/json',
-                'Authorization' => 'Bearer ' . $accessToken,
-            ])->get($this->baseUrl . config('sso.endpoints.user_info'), [
-                'client_id' => $this->clientId,
-            ]);
+            $response = Http::withToken($accessToken)
+                ->get($this->baseUrl . config('sso.siakad.userinfo_endpoint'), [
+                    'client_id' => $this->clientId,
+                ]);
 
-            if ($response->successful()) {
-                return $response->json();
+            if ($response->failed()) {
+                Log::error('SSO userinfo failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+                return null;
             }
 
-            Log::error('SSO User Info Failed', ['response' => $response->body()]);
-            return null;
+            return $response->json();
         } catch (\Exception $e) {
-            Log::error('SSO User Info Error', ['error' => $e->getMessage()]);
+            Log::error('SSO userinfo exception', ['error' => $e->getMessage()]);
             return null;
         }
     }
 
     /**
-     * Logout from SSO (GET request to /api/logmeout).
+     * Refresh access token
+     */
+    public function refreshToken(string $refreshToken): ?array
+    {
+        try {
+            $response = Http::asForm()->post(
+                $this->baseUrl . config('sso.siakad.token_endpoint'),
+                [
+                    'grant_type' => 'refresh_token',
+                    'client_id' => $this->clientId,
+                    'client_secret' => $this->clientSecret,
+                    'refresh_token' => $refreshToken,
+                ]
+            );
+
+            if ($response->failed()) {
+                return null;
+            }
+
+            return $response->json();
+        } catch (\Exception $e) {
+            Log::error('SSO refresh token exception', ['error' => $e->getMessage()]);
+            return null;
+        }
+    }
+
+    /**
+     * Back-channel logout to invalidate SSO session
      */
     public function logout(string $accessToken): bool
     {
@@ -98,33 +141,40 @@ class SSOService
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
                 'Authorization' => 'Bearer ' . $accessToken,
-            ])->get($this->baseUrl . config('sso.endpoints.logout'));
+            ])->get($this->baseUrl . config('sso.siakad.logout_endpoint'));
 
             return $response->successful();
         } catch (\Exception $e) {
-            Log::error('SSO Logout Error', ['error' => $e->getMessage()]);
+            Log::error('SSO back-channel logout exception', ['error' => $e->getMessage()]);
             return false;
         }
     }
 
     /**
-     * Get the SSO logout URL for browser redirect.
+     * Get logout URL for front-channel redirect
      */
-    public function getLogoutUrl(): string
+    public function getLogoutUrl(?string $redirectUrl = null): string
     {
-        return $this->baseUrl . config('sso.endpoints.logout');
+        $params = $redirectUrl ? '?redirect_uri=' . urlencode($redirectUrl) : '';
+
+        return $this->baseUrl . config('sso.siakad.logout_endpoint') . $params;
     }
 
     /**
-     * Check if an email is a valid SSO UNPATTI account.
-     * Used when superadmin adds org admin emails.
+     * Validate state parameter (CSRF protection)
+     */
+    public function validateState(?string $state, ?string $sessionState): bool
+    {
+        return $state && $sessionState && hash_equals($sessionState, $state);
+    }
+
+    /**
+     * Check if an email is a valid SSO account (Used for admin assignment)
      */
     public function checkUser(string $email): ?array
     {
         try {
-            $response = Http::withHeaders([
-                'Accept' => 'application/json',
-            ])->get($this->baseUrl . config('sso.endpoints.check_user'), [
+            $response = Http::get($this->baseUrl . config('sso.siakad.check_user_endpoint'), [
                 'email' => $email,
             ]);
 
@@ -134,7 +184,7 @@ class SSOService
 
             return null;
         } catch (\Exception $e) {
-            Log::error('SSO Check User Error', ['error' => $e->getMessage()]);
+            Log::error('SSO check user exception', ['error' => $e->getMessage()]);
             return null;
         }
     }

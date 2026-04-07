@@ -21,7 +21,7 @@ Route::get('/', function () {
 
 // SSO Routes (harus cocok dengan SSO_REDIRECT_URI = http://127.0.0.1:8000/sso/callback)
 Route::prefix('sso')->name('sso.')->group(function () {
-    Route::get('/login', [AuthController::class, 'redirect'])->name('login');
+    Route::get('/redirect', [AuthController::class, 'redirect'])->name('login');
     Route::get('/callback', [AuthController::class, 'callback'])->name('callback');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
