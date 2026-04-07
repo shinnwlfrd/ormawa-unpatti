@@ -227,6 +227,9 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        // Seed demo superadmin user
+        $this->call(DemoUserSeeder::class);
+
         $this->command->info('=== SELESAI ===');
         $this->command->info(Organization::count() . ' organisasi, ' . Member::count() . ' anggota, ' . Division::count() . ' divisi, ' . WorkProgram::count() . ' program kerja.');
     }

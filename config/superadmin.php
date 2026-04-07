@@ -10,6 +10,8 @@
 return [
     'emails' => [
         '202351051@student.unpatti.ac.id',
+        'demo@demo.test',
+        '202351041@student.unpatti.ac.id',
         // Tambahkan email superadmin lain di baris baru di bawah ini:
         // 'email@domain.unpatti.ac.id',
     ],
