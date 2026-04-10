@@ -123,9 +123,9 @@
 <script>
     function workProgramForm() {
         return {
-            priorities: @json($program - > priorities - > map(fn($p) => ['program_name' => $p - > program_name, 'target_description' => $p - > target_description, 'implementation_time' => $p - > implementation_time]) - > values()),
-            activities: @json($program - > activities - > map(fn($a) => ['program_name' => $a - > program_name, 'activity_name' => $a - > activity_name, 'achievement_indicator' => $a - > achievement_indicator, 'achievement_target' => $a - > achievement_target, 'implementation_time' => $a - > implementation_time, 'budget' => $a - > budget]) - > values()),
-            budgets: @json($program - > budgetDetails - > map(fn($b) => ['activity_description' => $b - > activity_description, 'volume' => $b - > volume, 'unit' => $b - > unit, 'total_cost' => $b - > total_cost]) - > values()),
+            priorities: @json($program->priorities->map(fn($p) => ['program_name' => $p->program_name, 'target_description' => $p->target_description, 'implementation_time' => $p->implementation_time])->values()),
+            activities: @json($program->activities->map(fn($a) => ['program_name' => $a->program_name, 'activity_name' => $a->activity_name, 'achievement_indicator' => $a->achievement_indicator, 'achievement_target' => $a->achievement_target, 'implementation_time' => $a->implementation_time, 'budget' => $a->budget])->values()),
+            budgets: @json($program->budgetDetails->map(fn($b) => ['activity_description' => $b->activity_description, 'volume' => $b->volume, 'unit' => $b->unit, 'total_cost' => $b->total_cost])->values()),
             addPriority() {
                 this.priorities.push({
                     program_name: '',
