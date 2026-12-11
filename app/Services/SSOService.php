@@ -9,9 +9,13 @@ use Illuminate\Support\Str;
 class SSOService
 {
     protected string $baseUrl;
+
     protected string $clientId;
+
     protected string $clientSecret;
+
     protected string $redirectUri;
+
     protected array $scopes;
 
     public function __construct()
@@ -39,7 +43,7 @@ class SSOService
             // 'prompt' => 'login', // REMOVED for seamless SSO
         ]);
 
-        $url = $this->baseUrl . config('sso.siakad.authorize_endpoint') . '?' . $params;
+        $url = $this->baseUrl.config('sso.siakad.authorize_endpoint').'?'.$params;
 
         return [
             'url' => $url,
@@ -54,7 +58,7 @@ class SSOService
     {
         try {
             $response = Http::asForm()->post(
-                $this->baseUrl . config('sso.siakad.token_endpoint'),
+                $this->baseUrl.config('sso.siakad.token_endpoint'),
                 [
                     'grant_type' => 'authorization_code',
                     'client_id' => $this->clientId,
@@ -69,12 +73,50 @@ class SSOService
                     'status' => $response->status(),
                     'body' => $response->body(),
                 ]);
+
                 return null;
             }
 
             return $response->json();
         } catch (\Exception $e) {
             Log::error('SSO token exchange exception', ['error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Get the provider userinfo profile from `/api/me` using the same
+     * access token.
+     *
+     * This endpoint is separate from `/api/me/roles`, which returns the
+     * per-application payload (including per-application roles and
+     * permissions). `/api/me` carries the LDAP identity of the account:
+     * `ldapUnit` (the unit the account belongs to), `uuid`, and the source
+     * account type (`role` and `type.role`, for example `mahasiswa`).
+     * There is no `/oauth/userinfo` route on this provider (verified: 404),
+     * so `/api/me` is the userinfo used alongside `/api/me/roles`.
+     */
+    public function getMeProfile(string $accessToken): ?array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->withToken($accessToken)
+                ->get($this->baseUrl.'/api/me');
+
+            if ($response->failed()) {
+                Log::error('SSO /api/me profile failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                return null;
+            }
+
+            return $response->json();
+        } catch (\Exception $e) {
+            Log::error('SSO /api/me profile exception', ['error' => $e->getMessage()]);
+
             return null;
         }
     }
@@ -86,7 +128,7 @@ class SSOService
     {
         try {
             $response = Http::withToken($accessToken)
-                ->get($this->baseUrl . config('sso.siakad.userinfo_endpoint'), [
+                ->get($this->baseUrl.config('sso.siakad.userinfo_endpoint'), [
                     'client_id' => $this->clientId,
                 ]);
 
@@ -95,12 +137,14 @@ class SSOService
                     'status' => $response->status(),
                     'body' => $response->body(),
                 ]);
+
                 return null;
             }
 
             return $response->json();
         } catch (\Exception $e) {
             Log::error('SSO userinfo exception', ['error' => $e->getMessage()]);
+
             return null;
         }
     }
@@ -112,7 +156,7 @@ class SSOService
     {
         try {
             $response = Http::asForm()->post(
-                $this->baseUrl . config('sso.siakad.token_endpoint'),
+                $this->baseUrl.config('sso.siakad.token_endpoint'),
                 [
                     'grant_type' => 'refresh_token',
                     'client_id' => $this->clientId,
@@ -128,6 +172,7 @@ class SSOService
             return $response->json();
         } catch (\Exception $e) {
             Log::error('SSO refresh token exception', ['error' => $e->getMessage()]);
+
             return null;
         }
     }
@@ -140,12 +185,13 @@ class SSOService
         try {
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
-                'Authorization' => 'Bearer ' . $accessToken,
-            ])->get($this->baseUrl . config('sso.siakad.logout_endpoint'));
+                'Authorization' => 'Bearer '.$accessToken,
+            ])->get($this->baseUrl.config('sso.siakad.logout_endpoint'));
 
             return $response->successful();
         } catch (\Exception $e) {
             Log::error('SSO back-channel logout exception', ['error' => $e->getMessage()]);
+
             return false;
         }
     }
@@ -155,9 +201,9 @@ class SSOService
      */
     public function getLogoutUrl(?string $redirectUrl = null): string
     {
-        $params = $redirectUrl ? '?redirect_uri=' . urlencode($redirectUrl) : '';
+        $params = $redirectUrl ? '?redirect_uri='.urlencode($redirectUrl) : '';
 
-        return $this->baseUrl . config('sso.siakad.logout_endpoint') . $params;
+        return $this->baseUrl.config('sso.siakad.logout_endpoint').$params;
     }
 
     /**
@@ -169,22 +215,40 @@ class SSOService
     }
 
     /**
-     * Check if an email is a valid SSO account (Used for admin assignment)
+     * Get this application's registration and defined roles/permissions
+     * from the SSO provider (`GET /api/apps/{client_id}/access`).
+     *
+     * The response carries the registered app (`app`), the roles defined
+     * for it in SSO (`roles`, each `{id, name}`), and its permissions
+     * (`permissions`, each `{id, name, roles}`). This is the catalogue the
+     * per-user payload of `/api/me/roles` is drawn from; both are currently
+     * empty for this application until an SSO admin defines and assigns
+     * roles there.
+     *
+     * @return array{app: mixed, roles: mixed, permissions: mixed}|null
      */
-    public function checkUser(string $email): ?array
+    public function getAppAccess(string $accessToken): ?array
     {
         try {
-            $response = Http::get($this->baseUrl . config('sso.siakad.check_user_endpoint'), [
-                'email' => $email,
-            ]);
+            $response = Http::acceptJson()
+                ->withToken($accessToken)
+                ->get($this->baseUrl.'/api/apps/'.$this->clientId.'/access', [
+                    'client_id' => $this->clientId,
+                ]);
 
-            if ($response->successful()) {
-                return $response->json();
+            if ($response->failed()) {
+                Log::error('SSO app access failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                return null;
             }
 
-            return null;
+            return $response->json();
         } catch (\Exception $e) {
-            Log::error('SSO check user exception', ['error' => $e->getMessage()]);
+            Log::error('SSO app access exception', ['error' => $e->getMessage()]);
+
             return null;
         }
     }

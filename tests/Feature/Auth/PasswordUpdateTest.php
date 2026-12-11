@@ -4,47 +4,31 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
-use Livewire\Volt\Volt;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class PasswordUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_password_can_be_updated(): void
+    public function test_password_cannot_be_updated_from_this_application(): void
     {
+        config(['siakad.use_mock' => true]);
+
         $user = User::factory()->create();
 
-        $this->actingAs($user);
+        $this->assertFalse(Schema::hasColumn('users', 'password'));
 
-        $component = Volt::test('profile.update-password-form')
-            ->set('current_password', 'password')
-            ->set('password', 'new-password')
-            ->set('password_confirmation', 'new-password')
-            ->call('updatePassword');
-
-        $component
-            ->assertHasNoErrors()
-            ->assertNoRedirect();
-
-        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
-    }
-
-    public function test_correct_password_must_be_provided_to_update_password(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $component = Volt::test('profile.update-password-form')
-            ->set('current_password', 'wrong-password')
-            ->set('password', 'new-password')
-            ->set('password_confirmation', 'new-password')
-            ->call('updatePassword');
-
-        $component
-            ->assertHasErrors(['current_password'])
-            ->assertNoRedirect();
+        $this->withSession([
+            'sso_authenticated' => true,
+            'available_roles' => ['student'],
+            'user_role' => 'student',
+            'user_id' => $user->id,
+            'user_name' => $user->name,
+            'user_email' => $user->email,
+        ])->get(route('profile.index'))
+            ->assertOk()
+            ->assertSee('tidak dapat diubah')
+            ->assertDontSee('name="password"', false);
     }
 }

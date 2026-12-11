@@ -4,16 +4,16 @@
 
 @section('content')
 <!-- Filters -->
-<div class="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 mb-4 sm:mb-6">
+<div class="bg-surface rounded-lg sm:rounded-lg border border-line shadow-sm p-3 sm:p-4 mb-4 sm:mb-6">
     <form method="GET" action="{{ route('superadmin.programs.index') }}" class="flex flex-col sm:flex-row gap-3 sm:items-end">
         <div class="w-full sm:w-80">
-            <label class="block text-xs font-medium text-gray-500 mb-1">Cari Program</label>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Cari Program</label>
             <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Judul program..."
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                class="w-full px-3 py-2 border border-line rounded-lg text-sm focus:ring-2 focus:ring-brand-600 focus:border-brand-600">
         </div>
         <div class="w-full sm:w-64">
-            <label class="block text-xs font-medium text-gray-500 mb-1">Organisasi</label>
-            <select name="organization_id" onchange="this.form.submit()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <label class="block text-xs font-medium text-ink-muted mb-1">Organisasi</label>
+            <select name="organization_id" onchange="this.form.submit()" class="w-full px-3 py-2 border border-line rounded-lg text-sm focus:ring-2 focus:ring-brand-600 focus:border-brand-600">
                 <option value="">Semua Organisasi</option>
                 @foreach($organizations as $org)
                     <option value="{{ $org->id }}" {{ $filters['organization_id'] == $org->id ? 'selected' : '' }}>{{ $org->name }}</option>
@@ -21,14 +21,14 @@
             </select>
         </div>
         <div class="flex gap-2 w-full sm:w-auto">
-            <button type="submit" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shadow-sm">
+            <button type="submit" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2 bg-brand-700 text-white text-sm font-medium rounded-lg hover:bg-brand-800 transition shadow-sm">
                 <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 Cari
             </button>
             @if(!empty($filters['search']) || !empty($filters['organization_id']))
-                <a href="{{ route('superadmin.programs.index') }}" class="inline-flex items-center px-3 py-2 bg-gray-100 text-gray-600 text-sm rounded-lg hover:bg-gray-200 transition">Reset</a>
+                <a href="{{ route('superadmin.programs.index') }}" class="inline-flex items-center px-3 py-2 bg-sunken text-ink-muted text-sm rounded-lg hover:bg-line transition">Reset</a>
             @endif
         </div>
     </form>
@@ -36,63 +36,63 @@
 
 <!-- Info -->
 <div class="mb-4">
-    <p class="text-sm text-gray-600">Total {{ $programs->total() }} program kerja</p>
+    <p class="text-sm text-ink-muted">Total {{ $programs->total() }} program kerja</p>
 </div>
 
 <!-- Programs Table -->
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+<div class="bg-surface rounded-lg border border-line shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
         <table class="w-full">
             <thead>
-                <tr class="bg-gray-50">
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">No</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Judul</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Organisasi</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tipe</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Tahun</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Periode</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Divisi</th>
+                <tr class="bg-canvas">
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">No</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">Judul</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">Organisasi</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">Tipe</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">Tahun</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">Periode</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-ink-muted uppercase">Divisi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody class="divide-y divide-line">
                 @forelse($programs as $index => $program)
-                <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-6 py-4 text-sm text-gray-500">
+                <tr class="hover:bg-canvas transition-colors">
+                    <td class="px-6 py-4 text-sm text-ink-muted">
                         {{ ($programs->currentPage() - 1) * $programs->perPage() + $index + 1 }}
                     </td>
-                    <td class="px-6 py-4 font-medium text-gray-900">{{ $program->title }}</td>
+                    <td class="px-6 py-4 font-medium text-ink">{{ $program->title }}</td>
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-2">
                             <img src="{{ $program->organization?->logo_url ?? asset('images/default-logo.png') }}" class="w-6 h-6 rounded object-cover flex-shrink-0" alt="Logo">
-                            <span class="text-sm text-gray-700">{{ $program->organization->name ?? '-' }}</span>
+                            <span class="text-sm text-ink-soft">{{ $program->organization->name ?? '-' }}</span>
                         </div>
                     </td>
                     <td class="px-6 py-4">
-                        <span class="inline-flex px-2.5 py-1 text-xs font-medium rounded-full {{ $program->program_type === 'general' ? 'bg-green-100 text-green-700' : 'bg-purple-100 text-purple-700' }}">
+                        <span class="inline-flex px-2.5 py-1 text-xs font-medium rounded-full {{ $program->program_type === 'general' ? 'bg-success-bg text-success' : 'bg-brand-100 text-brand-700' }}">
                             {{ $program->program_type_label }}
                         </span>
                     </td>
-                    <td class="px-6 py-4 text-sm text-gray-600">{{ $program->year }}</td>
-                    <td class="px-6 py-4 text-sm text-gray-600">{{ $program->period->name ?? '-' }}</td>
+                    <td class="px-6 py-4 text-sm text-ink-muted">{{ $program->year }}</td>
+                    <td class="px-6 py-4 text-sm text-ink-muted">{{ $program->period->name ?? '-' }}</td>
                     <td class="px-6 py-4">
                         @if($program->divisions->isNotEmpty())
                             <div class="flex flex-wrap gap-1">
                                 @foreach($program->divisions->take(3) as $div)
-                                    <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600">{{ $div->name }}</span>
+                                    <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-sunken text-ink-muted">{{ $div->name }}</span>
                                 @endforeach
                                 @if($program->divisions->count() > 3)
-                                    <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-400">+{{ $program->divisions->count() - 3 }}</span>
+                                    <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-sunken text-ink-muted">+{{ $program->divisions->count() - 3 }}</span>
                                 @endif
                             </div>
                         @else
-                            <span class="text-xs text-gray-400">-</span>
+                            <span class="text-xs text-ink-muted">-</span>
                         @endif
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" class="px-6 py-12 text-center text-gray-500">
-                        <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <td colspan="7" class="px-6 py-12 text-center text-ink-muted">
+                        <svg class="w-12 h-12 mx-auto text-ink-soft mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                         </svg>
                         Tidak ada program kerja ditemukan.
@@ -109,7 +109,7 @@
     {{-- Previous Page --}}
     @if($programs->currentPage() > 1)
         <a href="{{ $programs->previousPageUrl() }}"
-           class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+           class="inline-flex items-center px-3 py-2 text-sm font-medium text-ink-soft bg-surface border border-line rounded-lg hover:bg-canvas transition">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
@@ -125,7 +125,7 @@
 
     @for($p = $start; $p <= $end; $p++)
         <a href="{{ $programs->url($p) }}"
-           class="inline-flex items-center justify-center w-10 h-10 text-sm font-medium rounded-lg transition {{ $p == $programs->currentPage() ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50' }}">
+           class="inline-flex items-center justify-center w-10 h-10 text-sm font-medium rounded-lg transition {{ $p == $programs->currentPage() ? 'bg-brand-700 text-white shadow-sm' : 'text-ink-soft bg-surface border border-line hover:bg-canvas' }}">
             {{ $p }}
         </a>
     @endfor
@@ -133,7 +133,7 @@
     {{-- Next Page --}}
     @if($programs->hasMorePages())
         <a href="{{ $programs->nextPageUrl() }}"
-           class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+           class="inline-flex items-center px-3 py-2 text-sm font-medium text-ink-soft bg-surface border border-line rounded-lg hover:bg-canvas transition">
             Selanjutnya
             <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />

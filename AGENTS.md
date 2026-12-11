@@ -1,3 +1,4 @@
+<!-- Peta alur, otorisasi, tampilan dan batas verifikasi: docs/PETA_PROYEK_UI.md. -->
 <laravel-boost-guidelines>
 === foundation rules ===
 

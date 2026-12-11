@@ -2,35 +2,47 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Services\SSOService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Volt\Volt;
+use Mockery;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_screen_can_be_rendered(): void
+    public function test_registration_screen_is_not_available_in_this_sso_only_application(): void
     {
-        $response = $this->get('/register');
-
-        $response
-            ->assertOk()
-            ->assertSeeVolt('pages.auth.register');
+        $this->get('/register')->assertNotFound();
     }
 
-    public function test_new_users_can_register(): void
+    public function test_new_users_are_created_from_the_sso_callback(): void
     {
-        $component = Volt::test('pages.auth.register')
-            ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
-            ->set('password', 'password')
-            ->set('password_confirmation', 'password');
+        $email = 'mahasiswa.baru@student.unpatti.ac.id';
 
-        $component->call('register');
+        $ssoService = Mockery::mock(SSOService::class);
+        $ssoService->shouldReceive('exchangeCodeForTokens')
+            ->once()
+            ->andReturn(['access_token' => 'test-token']);
+        $ssoService->shouldReceive('getMeProfile')->andReturnNull();
+        $ssoService->shouldReceive('getUserInfo')
+            ->once()
+            ->andReturn([
+                'user_id' => 'sso-mahasiswa-baru',
+                'email' => $email,
+                'name' => 'Mahasiswa Baru',
+                'nim' => '202690001',
+            ]);
 
-        $component->assertRedirect(route('dashboard', absolute: false));
+        $this->app->instance(SSOService::class, $ssoService);
 
-        $this->assertAuthenticated();
+        $this->get(route('sso.callback', ['code' => 'test-code']))
+            ->assertRedirect(route('student.organizations.index'))
+            ->assertSessionHas('user_role', 'student');
+
+        $this->assertDatabaseHas('users', [
+            'email' => $email,
+            'nim' => '202690001',
+        ]);
     }
 }

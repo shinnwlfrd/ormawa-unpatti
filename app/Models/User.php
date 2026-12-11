@@ -14,6 +14,7 @@ class User extends Authenticatable
         'email',
         'name',
         'nim',
+        'mobile',
         'photo_url',
         'raw_data',
     ];
@@ -44,6 +45,7 @@ class User extends Authenticatable
         if (isset($words[1])) {
             $initials .= strtoupper(substr($words[1], 0, 1));
         }
+
         return $initials;
     }
 

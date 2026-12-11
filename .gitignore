@@ -22,3 +22,8 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/docs
+/graphify-out
+/test
+/.cursor
+AGENTS.md

@@ -1,0 +1,70 @@
+name: CI/CD Organisasi Mahasiswa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-organisasi
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, pdo_mysql, pgsql, bcmath, zip, gd, curl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install dependencies and build
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --optimize-autoloader
+          npm ci
+          npm run build
+      - name: Run tests
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:7A1bZ5/5Nq1T3K8g0D6oO7yR9s+uE4wA2cM8kL1pQ4I=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+        run: php artisan test
+      - name: Prepare production dependencies
+        if: vars.DEPLOY_ENABLED == 'true'
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+      - name: Deploy
+        if: vars.DEPLOY_ENABLED == 'true'
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          set -eu
+          DEPLOY_PATH="$(realpath -e -- "$DEPLOY_PATH")"
+          case "$DEPLOY_PATH" in /var/www/*) ;; *) echo "Invalid DEPLOY_PATH"; exit 1 ;; esac
+          test -f "$DEPLOY_PATH/.env"
+          test -f "$DEPLOY_PATH/.deployment-project"
+          test "$(cat "$DEPLOY_PATH/.deployment-project")" = "organisasi-mahasiswa"
+          rsync -av \
+            --exclude='.env*' --exclude='.git/' --exclude='.github/' \
+            --exclude='node_modules/' --exclude='storage/' --exclude='public/storage' \
+            --exclude='bootstrap/cache/' --exclude='database/*.sqlite*' \
+            --exclude='.deployment-project' \
+            ./ "$DEPLOY_PATH/"
+          cd "$DEPLOY_PATH"
+          php artisan migrate --force
+          php artisan config:clear
+          php artisan route:clear
+          php artisan view:clear
+          php artisan optimize

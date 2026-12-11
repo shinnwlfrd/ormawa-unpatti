@@ -3,15 +3,13 @@
 namespace App\Http\Controllers\SSO;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Organization;
 use App\Models\OrganizationAdmin;
 use App\Models\User;
-use App\Models\ActivityLog;
 use App\Services\SSOService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
 
 class AuthController extends Controller
 {
@@ -46,13 +44,14 @@ class AuthController extends Controller
         if ($request->has('error')) {
             Log::error('SSO Login Error from Provider', [
                 'error' => $request->error,
-                'description' => $request->error_description
+                'description' => $request->error_description,
             ]);
-            return redirect()->route('home')->with('error', 'Login SSO gagal: ' . ($request->error_description ?? $request->error));
+
+            return redirect()->route('home')->with('error', 'Login SSO gagal: '.($request->error_description ?? $request->error));
         }
 
         // Ensure authorization code is present
-        if (!$request->has('code')) {
+        if (! $request->has('code')) {
             return redirect()->route('home')->with('error', 'Tidak ada kode otorisasi dari SSO.');
         }
 
@@ -60,7 +59,7 @@ class AuthController extends Controller
             // Exchange code for tokens
             $tokenData = $this->ssoService->exchangeCodeForTokens($request->code);
 
-            if (!$tokenData || !isset($tokenData['access_token'])) {
+            if (! $tokenData || ! isset($tokenData['access_token'])) {
                 return redirect()->route('home')->with('error', 'Gagal mendapatkan access token dari SSO.');
             }
 
@@ -69,14 +68,30 @@ class AuthController extends Controller
             // Get user info from SSO
             $userInfo = $this->ssoService->getUserInfo($accessToken);
 
-            if (!$userInfo) {
+            if (! $userInfo) {
                 return redirect()->route('home')->with('error', 'Gagal mendapatkan data user dari SSO.');
+            }
+
+            // Endpoint userinfo provider (/api/me) mengirim identitas LDAP
+            // dan role sumber akun (misalnya `mahasiswa`) yang tidak ada pada
+            // payload per aplikasi (/api/me/roles). Gabungkan keduanya, dengan
+            // payload per aplikasi sebagai prioritas untuk field yang sama.
+            $meProfile = $this->ssoService->getMeProfile($accessToken);
+
+            if ($meProfile) {
+                $userInfo = array_merge($meProfile, $userInfo);
+
+                if (empty($userInfo['user_id']) && ! empty($meProfile['uuid'])) {
+                    $userInfo['user_id'] = $meProfile['uuid'];
+                }
+
+                $userInfo['me_profile'] = $meProfile;
             }
 
             // Extract email — ensure it's a valid UNPATTI SSO account
             $email = $userInfo['email'] ?? null;
 
-            if (!$email || !$this->isUnpattiEmail($email)) {
+            if (! $email || ! $this->isUnpattiEmail($email)) {
                 return redirect()->route('home')->with('error', 'Hanya akun SSO UNPATTI yang dapat login.');
             }
 
@@ -85,7 +100,9 @@ class AuthController extends Controller
             $userData = [
                 'email' => $email,
                 'name' => $userInfo['name'] ?? $userInfo['full_name'] ?? 'User',
-                'nim' => $userInfo['nim'] ?? $userInfo['username'] ?? null,
+                'nim' => $userInfo['nim'] ?? $userInfo['username']
+                    ?? (str_contains($email, '@student.unpatti.ac.id') ? explode('@', $email)[0] : null),
+                'mobile' => $userInfo['mobile'] ?? null,
                 'photo_url' => $userInfo['photo'] ?? $userInfo['avatar'] ?? null,
                 'raw_data' => $userInfo,
             ];
@@ -95,14 +112,55 @@ class AuthController extends Controller
                 ?? User::where('email', $email)->first();
 
             if ($user) {
-                $user->update(array_merge($userData, ['sso_id' => $ssoId]));
+                // SSO tidak selalu mengirim mobile/photo; jangan timpa yang
+                // sudah tersimpan dengan null bila payload tidak memuatnya.
+                $user->update(array_merge($userData, [
+                    'sso_id' => $ssoId,
+                    'mobile' => $userInfo['mobile'] ?? $user->mobile,
+                    'photo_url' => $userInfo['photo'] ?? $userInfo['avatar'] ?? $user->photo_url,
+                ]));
             } else {
                 $user = User::create(array_merge($userData, ['sso_id' => $ssoId]));
             }
-            // Determine all roles for this account (super_admin / org_admin / student)
-            $roles = $this->determineRoles($user->email);
+            // Determine all roles for this account (super_admin / org_admin / student).
+            // Akun boleh memiliki beberapa role sekaligus; tidak ada halaman
+            // pemilih role saat login. Role utama hanya penentu tujuan awal
+            // dan label sesi, sedangkan available_roles yang dipakai CheckRole.
+            //
+            // Payload /api/me/roles juga mengirim roles dan permissions yang
+            // didefinisikan di SSO untuk aplikasi ini. Keduanya dinormalisasi
+            // dan dipetakan ke role lokal, lalu digabung dengan penentuan
+            // lokal (config superadmin, penugasan admin organisasi, domain
+            // email mahasiswa) sebagai fallback selama role SSO belum dibuat
+            // atau belum ditugaskan untuk aplikasi ini.
+            $ssoRoleNames = $this->normalizeSsoNames($userInfo['roles'] ?? []);
+            $ssoPermissionNames = $this->normalizeSsoNames($userInfo['permissions'] ?? []);
+            $meRoleNames = $this->normalizeSsoNames(array_merge(
+                [$meProfile['role'] ?? null],
+                $meProfile['type']['role'] ?? []
+            ));
+            $ssoMappedRoles = $this->mapSsoNamesToLocalRoles(array_merge($ssoRoleNames, $ssoPermissionNames, $meRoleNames));
 
-            // Store base session data (tanpa menetapkan role aktif dulu)
+            $roles = $this->determineRoles($user->email, $ssoMappedRoles);
+            $primaryRole = $roles[0] ?? 'student';
+
+            $adminOrganizationId = null;
+            if (in_array('org_admin', $roles, true)) {
+                $adminOrganizationId = OrganizationAdmin::where('sso_email', $user->email)
+                    ->where('is_active', true)
+                    ->orderBy('organization_id')
+                    ->value('organization_id');
+
+                // Admin organisasi dari role SSO belum tentu punya penugasan
+                // organisasi lokal; beri konteks awal organisasi aktif pertama
+                // yang dapat diganti kapan saja di halaman profil.
+                if (! $adminOrganizationId && in_array('org_admin', $ssoMappedRoles, true)) {
+                    $adminOrganizationId = Organization::where('is_active', true)
+                        ->orderBy('name')
+                        ->value('id');
+                }
+            }
+
             $request->session()->put([
                 'sso_user' => $userInfo,
                 'sso_token' => $accessToken,
@@ -111,53 +169,35 @@ class AuthController extends Controller
                 'user_id' => $user->id,
                 'user_name' => $user->name,
                 'available_roles' => $roles,
+                'user_role' => $primaryRole,
+                'admin_organization_id' => $adminOrganizationId,
+                'sso_roles' => $ssoRoleNames,
+                'sso_permissions' => $ssoPermissionNames,
+                'sso_mapped_roles' => $ssoMappedRoles,
+                'sso_me_profile' => $meProfile,
+                'sso_me_roles' => $meRoleNames,
             ]);
 
-            // Jika hanya punya satu role, langsung aktifkan dan redirect
-            if (count($roles) === 1) {
-                $role = $roles[0];
+            ActivityLog::log('login', "User {$user->name} logged in via SSO as {$primaryRole}", null);
 
-                $request->session()->put('user_role', $role);
-
-                ActivityLog::log('login', "User {$user->name} logged in via SSO as {$role}", null);
-
-                // Untuk org_admin, cek apakah punya lebih dari satu organisasi
-                if ($role === 'org_admin') {
-                    return $this->handleOrgAdminRedirect($user->email);
-                }
-
-                return match ($role) {
-                    'super_admin' => redirect()->route('superadmin.dashboard'),
-                    default => redirect()->route('student.organizations.index'),
-                };
-            }
-
-            // Jika punya lebih dari satu role, arahkan ke halaman pemilih role
-            ActivityLog::log('login', "User {$user->name} logged in via SSO with multiple roles", null);
-
-            return redirect()->route('sso.choose-role.show');
+            return match ($primaryRole) {
+                'super_admin' => redirect()->route('superadmin.dashboard'),
+                'org_admin' => redirect()->route('admin.dashboard'),
+                default => redirect()->route('student.organizations.index'),
+            };
         } catch (\Exception $e) {
             Log::error('SSO Callback Error', ['error' => $e->getMessage()]);
+
             return redirect()->route('home')->with('error', 'Terjadi kesalahan saat autentikasi.');
         }
     }
 
     /**
-     * Logout — invalidate SSO and local session.
+     * Logout from this application and return to the portal.
      */
     public function logout(Request $request)
     {
-        $accessToken = $request->session()->get('sso_token');
-
-        if ($accessToken) {
-            try {
-                $this->ssoService->logout($accessToken);
-            } catch (\Exception $e) {
-                Log::error('SSO Logout Error', ['error' => $e->getMessage()]);
-            }
-        }
-
-        ActivityLog::log('logout', 'User ' . session('user_name', 'Unknown') . ' logged out');
+        ActivityLog::log('logout', 'User '.session('user_name', 'Unknown').' logged out');
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -166,93 +206,14 @@ class AuthController extends Controller
     }
 
     /**
-     * Halaman untuk memilih role ketika akun punya lebih dari satu role.
-     */
-    public function chooseRole(Request $request)
-    {
-        if (!$request->session()->get('sso_authenticated')) {
-            return redirect()->route('home');
-        }
-
-        $roles = $request->session()->get('available_roles', []);
-
-        // Jika tidak ada atau hanya satu role, langsung arahkan ke dashboard
-        if (count($roles) <= 1) {
-            $email = $request->session()->get('user_email');
-            $role = $roles[0] ?? $this->determineRoles($email)[0] ?? 'student';
-
-            $request->session()->put('user_role', $role);
-
-            if ($role === 'org_admin') {
-                return $this->handleOrgAdminRedirect($email);
-            }
-
-            return match ($role) {
-                'super_admin' => redirect()->route('superadmin.dashboard'),
-                default => redirect()->route('student.organizations.index'),
-            };
-        }
-
-        $roleLabels = [
-            'super_admin' => 'Super Admin',
-            'org_admin' => 'Admin Organisasi',
-            'student' => 'Mahasiswa',
-        ];
-
-        return view('auth.choose-role', [
-            'availableRoles' => $roles,
-            'roleLabels' => $roleLabels,
-        ]);
-    }
-
-    /**
-     * Simpan role yang dipilih user dan redirect ke dashboard.
-     */
-    public function storeRole(Request $request)
-    {
-        if (!$request->session()->get('sso_authenticated')) {
-            return redirect()->route('home');
-        }
-
-        $available = $request->session()->get('available_roles', []);
-
-        if (empty($available)) {
-            return redirect()->route('home');
-        }
-
-        $request->validate([
-            'role' => ['required', 'string'],
-        ]);
-
-        $selected = $request->input('role');
-
-        // Pastikan role yang dipilih memang dimiliki user
-        if (!in_array($selected, $available, true)) {
-            abort(403, 'Role tidak valid untuk akun ini.');
-        }
-
-        $request->session()->put('user_role', $selected);
-
-        $userName = $request->session()->get('user_name', 'Unknown');
-        ActivityLog::log('select_role', "User {$userName} selected role {$selected}", null);
-
-        // Untuk org_admin, cek apakah punya lebih dari satu organisasi
-        if ($selected === 'org_admin') {
-            $email = $request->session()->get('user_email');
-            return $this->handleOrgAdminRedirect($email);
-        }
-
-        return match ($selected) {
-            'super_admin' => redirect()->route('superadmin.dashboard'),
-            default => redirect()->route('student.organizations.index'),
-        };
-    }
-
-    /**
      * Determine all roles for a given email.
-     * Priority is applied later when memilih role tunggal.
+     * Urutan hasil menentukan role utama (tujuan awal setelah login);
+     * semua role di daftar ini tetap berlaku pada CheckRole.
+     *
+     * @param  list<string>  $ssoMappedRoles  Role lokal hasil pemetaan payload SSO.
+     * @return list<string>
      */
-    protected function determineRoles(string $email): array
+    protected function determineRoles(string $email, array $ssoMappedRoles = []): array
     {
         $roles = [];
 
@@ -272,90 +233,84 @@ class AuthController extends Controller
             $roles[] = 'student';
         }
 
+        $roles = array_merge($roles, $ssoMappedRoles);
+
         // Jika tidak memenuhi kriteria apapun, fallback sebagai student
-        if (empty($roles)) {
+        if ($roles === []) {
             $roles[] = 'student';
         }
 
-        return $roles;
+        return $this->orderLocalRoles($roles);
     }
 
     /**
-     * Handle redirect for org_admin: jika punya 1 organisasi langsung masuk,
-     * jika punya 2+ organisasi arahkan ke halaman pemilih organisasi.
+     * Normalisasi entries roles/permissions dari SSO yang dapat berbentuk
+     * string tunggal atau objek `{id, name}`.
+     *
+     * @return list<string>
      */
-    protected function handleOrgAdminRedirect(string $email)
+    protected function normalizeSsoNames(mixed $entries): array
     {
-        $adminOrgs = OrganizationAdmin::where('sso_email', $email)
-            ->where('is_active', true)
-            ->get();
-
-        if ($adminOrgs->count() === 1) {
-            // Hanya 1 organisasi, langsung masuk
-            session(['admin_organization_id' => $adminOrgs->first()->organization_id]);
-            return redirect()->route('admin.dashboard');
+        if (! is_array($entries)) {
+            return [];
         }
 
-        if ($adminOrgs->count() > 1) {
-            // Lebih dari 1 organisasi, simpan daftar org_ids ke session lalu arahkan ke pemilih
-            session(['admin_org_ids' => $adminOrgs->pluck('organization_id')->toArray()]);
-            return redirect()->route('sso.choose-organization.show');
+        $names = [];
+
+        foreach ($entries as $entry) {
+            $name = is_array($entry)
+                ? ($entry['name'] ?? $entry['role'] ?? null)
+                : (is_string($entry) ? $entry : null);
+
+            if (is_string($name) && trim($name) !== '') {
+                $names[] = strtolower(str_replace(['-', ' '], '_', trim($name)));
+            }
         }
 
-        // Tidak punya organisasi sama sekali (seharusnya tidak terjadi)
-        return redirect()->route('home')->with('error', 'Akun Anda belum ditugaskan ke organisasi manapun.');
+        return array_values(array_unique($names));
     }
 
     /**
-     * Halaman pemilih organisasi untuk admin yang mengelola lebih dari 1 organisasi.
+     * Petakan nama role/permission SSO ke role lokal aplikasi ini.
+     *
+     * Permission SSO berbentuk nama bertitik per aplikasi, misalnya
+     * `super_admin.dashboard.read` atau `admin_organisasi.members.read`.
+     * Nama `admin` polos sengaja tidak dipetakan: di SSO nama itu dapat
+     * berarti admin aplikasi lain, bukan konteks admin organisasi di sini.
+     *
+     * @param  list<string>  $names
+     * @return list<string>
      */
-    public function chooseOrganization(Request $request)
+    protected function mapSsoNamesToLocalRoles(array $names): array
     {
-        if (!$request->session()->get('sso_authenticated') || $request->session()->get('user_role') !== 'org_admin') {
-            return redirect()->route('home');
+        $mapped = [];
+
+        foreach ($names as $name) {
+            if (str_contains($name, 'super')) {
+                $mapped[] = 'super_admin';
+            } elseif (str_contains($name, 'mahasiswa') || str_contains($name, 'student')) {
+                $mapped[] = 'student';
+            } elseif (str_contains($name, 'admin')
+                && (str_contains($name, 'organisasi') || str_contains($name, 'org'))) {
+                $mapped[] = 'org_admin';
+            }
         }
 
-        $orgIds = $request->session()->get('admin_org_ids', []);
-
-        if (empty($orgIds)) {
-            return redirect()->route('admin.dashboard');
-        }
-
-        $organizations = Organization::whereIn('id', $orgIds)->get();
-
-        return view('auth.choose-organization', [
-            'organizations' => $organizations,
-        ]);
+        return $this->orderLocalRoles($mapped);
     }
 
     /**
-     * Simpan organisasi yang dipilih admin dan redirect ke dashboard.
+     * Urutkan role lokal menurut prioritas tujuan awal setelah login.
+     *
+     * @param  list<string>  $roles
+     * @return list<string>
      */
-    public function storeOrganization(Request $request)
+    protected function orderLocalRoles(array $roles): array
     {
-        if (!$request->session()->get('sso_authenticated') || $request->session()->get('user_role') !== 'org_admin') {
-            return redirect()->route('home');
-        }
-
-        $request->validate([
-            'organization_id' => ['required', 'string'],
-        ]);
-
-        $orgId = $request->input('organization_id');
-        $allowedIds = $request->session()->get('admin_org_ids', []);
-
-        // Pastikan organisasi yang dipilih memang ada dalam daftar yang dikelola
-        if (!in_array($orgId, $allowedIds)) {
-            abort(403, 'Anda tidak memiliki akses ke organisasi ini.');
-        }
-
-        session(['admin_organization_id' => $orgId]);
-
-        $org = Organization::find($orgId);
-        $userName = $request->session()->get('user_name', 'Unknown');
-        ActivityLog::log('select_organization', "User {$userName} memilih organisasi: {$org->name}", $orgId);
-
-        return redirect()->route('admin.dashboard');
+        return array_values(array_filter(
+            ['super_admin', 'org_admin', 'student'],
+            fn (string $role): bool => in_array($role, $roles, true)
+        ));
     }
 
     /**

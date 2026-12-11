@@ -5,6 +5,7 @@ use App\Http\Controllers\OrgAdmin\DivisionController;
 use App\Http\Controllers\OrgAdmin\MemberController;
 use App\Http\Controllers\OrgAdmin\SettingsController;
 use App\Http\Controllers\OrgAdmin\WorkProgramController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SSO\AuthController;
 use App\Http\Controllers\Student\OrganizationController as StudentOrganizationController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public landing page
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->away(config('portal.url'));
 })->name('home');
 
 // SSO Routes (harus cocok dengan SSO_REDIRECT_URI = http://127.0.0.1:8000/sso/callback)
@@ -24,14 +25,14 @@ Route::prefix('sso')->name('sso.')->group(function () {
     Route::get('/redirect', [AuthController::class, 'redirect'])->name('login');
     Route::get('/callback', [AuthController::class, 'callback'])->name('callback');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
 
-    // Pemilihan role ketika akun memiliki lebih dari satu role
-    Route::get('/choose-role', [AuthController::class, 'chooseRole'])->name('choose-role.show');
-    Route::post('/choose-role', [AuthController::class, 'storeRole'])->name('choose-role.store');
-
-    // Pemilihan organisasi ketika admin mengelola lebih dari satu organisasi
-    Route::get('/choose-organization', [AuthController::class, 'chooseOrganization'])->name('choose-organization.show');
-    Route::post('/choose-organization', [AuthController::class, 'storeOrganization'])->name('choose-organization.store');
+// Halaman profil SSO: identitas akun, navigasi ke area yang boleh diakses,
+// dan pemilihan organisasi aktif untuk area admin organisasi.
+// Tidak ada halaman pemilih role/organisasi sebelum masuk.
+Route::middleware(['role:super_admin,org_admin,student'])->group(function () {
+    Route::get('/profile', ProfileController::class)->name('profile.index');
+    Route::post('/profile/organization', [ProfileController::class, 'selectOrganization'])->name('profile.organization.store');
 });
 
 // Super Admin Routes

@@ -7,16 +7,14 @@ use App\Models\Division;
 use App\Models\Member;
 use App\Models\Organization;
 use App\Models\Period;
+use App\Models\User;
 use App\Models\WorkProgram;
 use App\Services\SiakadService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function __construct(protected SiakadService $siakadService)
-    {
-    }
+    public function __construct(protected SiakadService $siakadService) {}
 
     public function dashboard(Request $request)
     {
@@ -31,9 +29,18 @@ class DashboardController extends Controller
         // Basic Stats
         $totalOrganizations = Organization::active()->count();
 
-        // Mahasiswa count from SIAKAD API
-        $siakadResult = $this->siakadService->listStudents(1, 1);
-        $totalStudents = $siakadResult['meta']['total'] ?? 0;
+        // Mahasiswa count from SIAKAD API, dengan fallback ke data lokal
+        // bila API tidak tersedia; hasil API di-cache singkat agar dashboard
+        // tidak membayar panggilan eksternal pada setiap muatan.
+        $totalStudents = \Illuminate\Support\Facades\Cache::remember('superadmin.dashboard.total_students', 300, function () {
+            $siakadResult = $this->siakadService->listStudents(1, 1);
+
+            return $siakadResult['meta']['total'] ?? 0;
+        });
+
+        if (! $totalStudents) {
+            $totalStudents = User::whereNotNull('nim')->count();
+        }
 
         // Period-sensitive Stats
         $membersQuery = Member::active();
@@ -45,10 +52,10 @@ class DashboardController extends Controller
             $periodIds = Period::where('name', $periodName)->pluck('id');
 
             $membersQuery->whereIn('period_id', $periodIds);
-            $divisionsQuery->whereHas('organization.periods', function ($q) use ($periodName) {
-                // Divisions don't have direct period_id usually? 
-                // Wait, existing migration says: 
-                // Schema::create('divisions', function (Blueprint $table) { $table->foreignId('organization_id')... 
+            $divisionsQuery->whereHas('organization.periods', function ($q) {
+                // Divisions don't have direct period_id usually?
+                // Wait, existing migration says:
+                // Schema::create('divisions', function (Blueprint $table) { $table->foreignId('organization_id')...
                 // Divisions are usually static per org or linked to period?
                 // Migration 2024...06_create_divisions_table.php has id, organization_id, name, description. NO period_id.
                 // So Divisions are PERMANENT? Or just exist?
@@ -66,14 +73,14 @@ class DashboardController extends Controller
         $totalMembers = $membersQuery->count();
         $totalWorkPrograms = $workProgramsQuery->count();
 
-        // Divisions: Since they don't have period_id, we just count all. 
+        // Divisions: Since they don't have period_id, we just count all.
         // Or if we want "Active Divisions in this Period" (meaning they have members?), that's complex.
         // Let's stick to Total Divisions in the system for now.
         $totalDivisions = Division::count();
 
         // 10 Latest Organizations
         $latestOrganizations = Organization::active()
-            ->withCount(['members' => fn($q) => $q->where('status', 'active')])
+            ->withCount(['members' => fn ($q) => $q->where('status', 'active')])
             ->orderBy('created_at', 'desc')
             ->take(10)
             ->get();

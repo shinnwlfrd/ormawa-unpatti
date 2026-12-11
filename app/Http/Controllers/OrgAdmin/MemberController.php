@@ -10,7 +10,6 @@ use App\Models\Organization;
 use App\Models\Period;
 use App\Models\User;
 use App\Rules\UniqueOrgRole;
-use App\Services\SSOService;
 use App\Services\SiakadService;
 use Illuminate\Http\Request;
 
@@ -45,7 +44,7 @@ class MemberController extends Controller
                 $search = $request->input('search');
                 $query->where(function ($q) use ($search) {
                     $q->where('nim', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
                 });
             }
 
@@ -78,7 +77,7 @@ class MemberController extends Controller
             ->get();
 
         $divisions = Division::where('organization_id', $organization->id)
-            ->when($currentPeriod, fn($q) => $q->where('period_id', $currentPeriod->id))
+            ->when($currentPeriod, fn ($q) => $q->where('period_id', $currentPeriod->id))
             ->ordered()
             ->get();
         $roles = Member::ROLE_LABELS;
@@ -97,7 +96,7 @@ class MemberController extends Controller
             'role' => [
                 'required',
                 'in:ketua,wakil_ketua,sekretaris,bendahara,ketua_bidang,koordinator,anggota',
-                new UniqueOrgRole($organization->id, $request->period_id, $request->division_id)
+                new UniqueOrgRole($organization->id, $request->period_id, $request->division_id),
             ],
             'division_id' => 'nullable|exists:divisions,id',
             'join_date' => 'required|date',
@@ -114,19 +113,26 @@ class MemberController extends Controller
             return back()->with('error', 'Tidak dapat menambah anggota ke periode yang sudah berakhir.');
         }
 
-        // Verify NIM via SSO (check if student exists at UNPATTI)
-        $ssoService = app(SSOService::class);
-        $nimEmail = $validated['nim'] . '@student.unpatti.ac.id';
-        $ssoCheck = $ssoService->checkUser($nimEmail);
+        $nimEmail = $validated['nim'].'@student.unpatti.ac.id';
 
-        // Use student_name from SIAKAD search, then SSO check, then fallback
-        $studentName = $validated['student_name'] ?? $ssoCheck['name'] ?? $request->input('name', 'Mahasiswa ' . $validated['nim']);
+        // Nama mahasiswa berasal dari hasil pencarian SIAKAD pada formulir.
+        // Endpoint SSO lama `/api/check-user` tidak ada di provider (404),
+        // jadi bila nama tidak ikut terkirim, cari sekali lagi dari SIAKAD
+        // berdasarkan NIM sebelum memakai nama cadangan.
+        $studentName = $validated['student_name'] ?? null;
+
+        if (! $studentName) {
+            $siakadResults = app(SiakadService::class)->searchStudents($validated['nim'], 5);
+            $studentName = collect($siakadResults)->firstWhere('nim', $validated['nim'])['name'] ?? null;
+        }
+
+        $studentName ??= 'Mahasiswa '.$validated['nim'];
 
         // Create or find user
         $user = User::firstOrCreate(
             ['nim' => $validated['nim']],
             [
-                'sso_id' => $ssoCheck['id'] ?? ('manual_' . $validated['nim']),
+                'sso_id' => 'manual_'.$validated['nim'],
                 'email' => $nimEmail,
                 'name' => $studentName,
             ]
@@ -153,7 +159,7 @@ class MemberController extends Controller
             'join_date' => $validated['join_date'],
         ]);
 
-        ActivityLog::log('add_member', "Menambah anggota: {$user->name} sebagai " . Member::ROLE_LABELS[$validated['role']], $organization->id);
+        ActivityLog::log('add_member', "Menambah anggota: {$user->name} sebagai ".Member::ROLE_LABELS[$validated['role']], $organization->id);
 
         return redirect()->route('admin.members.index')
             ->with('success', 'Anggota berhasil ditambahkan.');
@@ -190,7 +196,7 @@ class MemberController extends Controller
             ->get();
 
         $divisions = Division::where('organization_id', $organization->id)
-            ->when($currentPeriod, fn($q) => $q->where('period_id', $currentPeriod->id))
+            ->when($currentPeriod, fn ($q) => $q->where('period_id', $currentPeriod->id))
             ->ordered()
             ->get();
 
@@ -228,13 +234,13 @@ class MemberController extends Controller
         $skipped = [];
 
         foreach ($validated['members'] as $memberData) {
-            $nimEmail = $memberData['nim'] . '@student.unpatti.ac.id';
+            $nimEmail = $memberData['nim'].'@student.unpatti.ac.id';
 
             // Create or find user
             $user = User::firstOrCreate(
                 ['nim' => $memberData['nim']],
                 [
-                    'sso_id' => 'siakad_' . $memberData['nim'],
+                    'sso_id' => 'siakad_'.$memberData['nim'],
                     'email' => $nimEmail,
                     'name' => $memberData['name'],
                 ]
@@ -247,7 +253,8 @@ class MemberController extends Controller
                 ->exists();
 
             if ($exists) {
-                $skipped[] = $memberData['name'] . ' (' . $memberData['nim'] . ')';
+                $skipped[] = $memberData['name'].' ('.$memberData['nim'].')';
+
                 continue;
             }
 
@@ -268,8 +275,8 @@ class MemberController extends Controller
         ActivityLog::log('bulk_add_members', "Menambah {$added} anggota secara massal", $organization->id);
 
         $message = "{$added} anggota berhasil ditambahkan.";
-        if (!empty($skipped)) {
-            $message .= ' Dilewati (sudah terdaftar): ' . implode(', ', $skipped);
+        if (! empty($skipped)) {
+            $message .= ' Dilewati (sudah terdaftar): '.implode(', ', $skipped);
         }
 
         return redirect()->route('admin.members.index')
@@ -317,7 +324,7 @@ class MemberController extends Controller
             'role' => [
                 'required',
                 'in:ketua,wakil_ketua,sekretaris,bendahara,ketua_bidang,koordinator,anggota',
-                new UniqueOrgRole($organization->id, $member->period_id, $request->division_id, $member->id)
+                new UniqueOrgRole($organization->id, $member->period_id, $request->division_id, $member->id),
             ],
             'division_id' => 'nullable|exists:divisions,id',
         ]);

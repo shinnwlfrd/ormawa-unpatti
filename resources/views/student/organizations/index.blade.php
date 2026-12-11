@@ -4,31 +4,31 @@
 
 @section('content')
 <!-- Organizations Grid -->
-<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     @forelse($organizations as $org)
-    <a href="{{ route('student.organizations.show', $org->slug) }}" class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-lg transition-all group">
-        <div class="h-32 bg-gradient-to-br from-blue-500 to-blue-700 relative flex items-center justify-center">
+    <a href="{{ route('student.organizations.show', $org->slug) }}" class="group overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-brand-300">
+        <div class="relative flex h-28 items-center justify-center border-b border-line bg-canvas">
             @if($org->logo_url)
-            <img src="{{ $org->logo_url }}" alt="{{ $org->name }}" class="w-20 h-20 rounded-2xl object-cover shadow-lg border-2 border-white/50">
+            <img src="{{ $org->logo_url }}" alt="{{ $org->name }}" class="h-16 w-16 rounded-lg border border-line bg-surface object-cover">
             @else
-            <div class="w-20 h-20 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center text-white text-2xl font-bold border border-white/30">
+            <div class="flex h-16 w-16 items-center justify-center rounded-lg bg-brand-700 text-xl font-bold text-white">
                 {{ $org->initials }}
             </div>
             @endif
         </div>
         <div class="p-5">
-            <h3 class="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">{{ $org->name }}</h3>
-            <div class="flex items-center gap-2 mt-2">
+            <h3 class="break-words font-semibold text-ink group-hover:text-brand-700 transition-colors">{{ $org->name }}</h3>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
                 <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full {{ $org->category_badge_color }}">{{ $org->category }}</span>
                 @if($org->faculty)
-                <span class="text-xs text-gray-500">{{ $org->faculty }}</span>
+                <span class="text-xs text-ink-muted">{{ $org->faculty }}</span>
                 @endif
             </div>
             @if($org->description)
-            <p class="text-sm text-gray-500 mt-3 line-clamp-2">{{ $org->description }}</p>
+            <p class="text-sm text-ink-muted mt-3 line-clamp-2">{{ $org->description }}</p>
             @endif
-            <div class="flex items-center gap-4 mt-4 pt-3 border-t border-gray-100">
-                <span class="flex items-center gap-1 text-xs text-gray-500">
+            <div class="flex items-center gap-4 mt-4 pt-3 border-t border-line">
+                <span class="flex items-center gap-1 text-xs text-ink-muted">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
@@ -38,11 +38,11 @@
         </div>
     </a>
     @empty
-    <div class="sm:col-span-3 text-center py-16">
-        <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div class="py-16 text-center sm:col-span-2 lg:col-span-3">
+        <svg class="w-16 h-16 text-ink-soft mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
         </svg>
-        <p class="text-gray-500">Anda belum tergabung dalam organisasi manapun.</p>
+        <p class="text-ink-muted">Anda belum tergabung dalam organisasi manapun.</p>
     </div>
     @endforelse
 </div>

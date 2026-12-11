@@ -11,6 +11,5 @@ return [
         'token_endpoint' => '/oauth/token',
         'userinfo_endpoint' => '/api/me/roles',
         'logout_endpoint' => '/api/logmeout',
-        'check_user_endpoint' => '/api/check-user',
     ],
 ];
